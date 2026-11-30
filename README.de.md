@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/icon.svg" width="128" alt="Logo von Dark Mode für DSM"></p>
 
-# Dark Mode für DSM
+<h1 align="center">Dark Mode für DSM</h1>
 
 [English version](README.md)
 
