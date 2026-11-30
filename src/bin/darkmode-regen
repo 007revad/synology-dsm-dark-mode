@@ -80,11 +80,72 @@ if [ -f "$LOG" ] && [ "$(wc -l < "$LOG")" -gt 500 ]; then
   tail -n 200 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
 fi
 
-conf_port() {
-  sed -n "s/^$1=\"\{0,1\}\([0-9]*\)\"\{0,1\}\$/\1/p" /etc/synoinfo.conf 2>/dev/null | head -n1
+# DSM http and https ports (from synow3.sc, then fallback to DSM.json)
+sc=/usr/syno/etc/services.d/synow3.sc
+json=/usr/syno/etc/www/DSM.json
+
+get_https_port(){
+    # Get host's https DSM port
+    local port section
+    
+    # Try section:key:value file (check the typo'd and corrected section names)
+    if [[ -f $sc ]]; then
+        # Synology misspelt dsm as dms so try both in case they fix it in future
+        for section in dms_https dsm_https; do
+            port=$(/usr/syno/bin/get_section_key_value "$sc" "$section" dst.ports 2>/dev/null)
+            port=${port%%/*}  # Remove /tcp from 5001/tcp -> 5001
+            if [[ $port =~ ^[0-9]+$ ]]; then
+                echo "$port"; return 0
+            fi
+        done
+    fi
+
+    # Fallback: DSM.json, "port" inside the "ssl" block only
+    if [[ -f $json ]]; then
+        port=$(awk '
+            /"ssl"[[:space:]]*:/ {in_ssl=1}
+            in_ssl && /"port"[[:space:]]*:/ {
+                gsub(/[^0-9]/,"",$0); print; exit
+            }' "$json")
+        if [[ $port =~ ^[0-9]+$ ]]; then
+            echo "$port"; return 0
+        fi
+    fi
+
+    return 1
 }
-http_port="$(conf_port admin_port)"
-https_port="$(conf_port secure_admin_port)"
+
+get_http_port(){
+    # Get host's http DSM port
+    local port section
+
+    # Try section:key:value file (check the typo'd and corrected section names)
+    if [[ -f $sc ]]; then
+        # Synology misspelt dsm as dms so try both in case they fix it in future
+        for section in dms dsm; do
+            port=$(/usr/syno/bin/get_section_key_value "$sc" "$section" dst.ports 2>/dev/null)
+            port=${port%%/*}  # Remove /tcp from 5000/tcp -> 5000
+            if [[ $port =~ ^[0-9]+$ ]]; then
+                echo "$port"; return 0
+            fi
+        done
+    fi
+
+    # Fallback: DSM.json
+    if [[ -f $json ]]; then
+        port=$(awk '/"port"[[:space:]]*:/ {gsub(/[^0-9]/,"",$0); print; exit}' "$json")
+        if [[ $port =~ ^[0-9]+$ ]]; then
+            echo "$port"; return 0
+        fi
+    fi
+
+    return 1
+}
+
+http_port=$(get_http_port)
+log "http port is $http_port"
+https_port=$(get_https_port)
+log "https port is $https_port"
 
 # Saves DSM's start page to var/index.html. Redirects are not followed (they
 # may point to an external domain); HTTPS is tried as well. On failure
