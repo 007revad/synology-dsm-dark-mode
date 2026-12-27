@@ -44,6 +44,18 @@ and for signed-in users. Users who are not administrators were imitated by letti
 the NAS refuse new stylesheets: Drive, Calendar and Contacts are dark all the same.
 DSM 7.1.1 refuses the package and keeps everything as it is.
 
+### 1.0.16
+
+*DSM 6.2.4, 7.1.1 and 7.4.1*
+
+Help articles of packages are dark: from the folder of the package on the NAS
+and from Synology's server. In the taskbar the lines and the marks of open and
+active programs stand out again. The stylesheets created on DSM 7.4.1 with 1.0.15
+and 1.0.16 were compared: only rules with faint white changed, as they lie on
+something that is dark in light mode, too. The panel of the login form of
+DSM 6 stays dark; its other style ("dark") was not looked at.
+`tests/run.sh` passes with Python 3 and with Python 2.7 on DSM 6.
+
 ### 1.0.15
 
 *DSM 6.2.4, 7.1.1 and 7.4.1*

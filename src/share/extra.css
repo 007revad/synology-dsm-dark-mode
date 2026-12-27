@@ -71,12 +71,30 @@ img.dsmdark-icon-plate {
 
 /* The form of Support Center and, when the browser is online, the articles of
    DSM Help are pages of Synology's servers, which no rule here can reach. White
-   becomes #1f1f1f this way, colors stay roughly. (Articles from the NAS are
-   converted by HelpPages in DarkMode.core.js.) */
+   becomes #1f1f1f this way, colors stay roughly. (Articles from the NAS have a
+   relative address and are converted by HelpPages in DarkMode.core.js.) */
 #iframe_form,
-.help-iframe:not([src*="webman/help/"]),
+.help-iframe[src*="//"],
 iframe[src*="/cgi/knowledgebase/"] {
   filter: invert(0.88) hue-rotate(180deg);
+}
+
+/* Panel of the login form on DSM 6 (and File Station's own login page there):
+   faint white or black over the wallpaper. Both stay dark, white would look like
+   frosted glass. */
+.sds-login-light #sds-login-dialog-form #login-form .login-inner-panel:not(#dsmdark),
+.sds-login-dark #sds-login-dialog-form #login-form .login-inner-panel:not(#dsmdark) {
+  background-color: rgba(30, 30, 30, 0.3);
+}
+
+.webfm-login-light .webfm-inner-panel:not(#dsmdark),
+.webfm-login-dark .webfm-inner-panel:not(#dsmdark) {
+  background-color: rgba(30, 30, 30, 0.3) !important;
+}
+
+/* Mark of the active window in the taskbar, which is dark in light mode too. */
+.taskbar-button-wrapper.active:not(#dsmdark)::before {
+  background-color: #fff;
 }
 
 /* Loading message of Ext 3 (DSM 6): a light GIF gradient that the image codec

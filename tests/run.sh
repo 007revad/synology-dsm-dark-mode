@@ -774,9 +774,33 @@ JS
   t "help articles" "$(node help.js "$ROOT/src/ui/DarkMode.core.js" | tr '\n' ';')" "light | load true | basis[help.css] | timer | leaving: hidden | basis[help.css], shown: true | remote page ignored | light | leaving: shown;a{color:red;top:0}b{}c{background-color:#111};"
 fi
 
-# The address of the articles on the NAS is relative: only online pages may be
-# turned around, the others are converted already.
-t "frames that are turned around" "$(grep -oE '\[src\*="[^"]*"\]' "$ROOT/src/share/extra.css" | tr '\n' ' ')$(grep -oE 'iframe\[src\*="[^"]*"\]' "$ROOT/src/ui/DarkMode.core.js")" '[src*="webman/help/"] [src*="/cgi/knowledgebase/"] iframe[src*="webman/help/"]'
+# Articles on the NAS have a relative address, those of packages in the folder of
+# the package. Only online pages may be turned around, the others are converted
+# already.
+t "frames that are turned around" "$(grep -oE '\[src\*="[^"]*"\]' "$ROOT/src/share/extra.css" | tr '\n' ' ')$(grep -oE 'iframe\[src\*="[^,;]*"\]' "$ROOT/src/ui/DarkMode.core.js" | tr '\n' ' ')" '[src*="//"] [src*="/cgi/knowledgebase/"] iframe[src*="webman/help/"] iframe[src*="webman/3rdparty/"][src*="/help/"] '
+
+# --- faint white on the dark taskbar stays white -------------------------------
+cat > veil.py <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+import darkgen
+for role, a in (("bg", 0.18), ("bg", 0.36), ("border", 0.25), ("bg", 0.4), ("border", 0.4), ("bg", 1)):
+    print("%s %s %s" % (role, a, darkgen.transform((255, 255, 255, a), role)))
+print(darkgen.transform((198, 212, 224, 0.2), "bg"))
+PY
+t "faint white" "$($PY veil.py "$ROOT/src/lib" | tr '\n' ';')" "bg 0.18 (255, 255, 255, 0.18);bg 0.36 (255, 255, 255, 0.36);border 0.25 (255, 255, 255, 0.25);bg 0.4 (30, 30, 30, 0.4);border 0.4 (30, 30, 30, 0.4);bg 1 (30, 30, 30, 1);(40, 47, 52, 0.2);"
+if command -v node >/dev/null; then
+  cat >veil.js <<'JS'
+const src = require("fs").readFileSync(process.argv[2], "utf8");
+const i = src.indexOf("SYNO.SDS.DarkMode.Palette = (function");
+const SYNO = { SDS: { DarkMode: {} } };
+new Function("SYNO", src.slice(i, src.indexOf("// ------", i)))(SYNO);
+const P = SYNO.SDS.DarkMode.Palette;
+console.log(["bg 0.18", "bg 0.36", "border 0.25", "bg 0.4", "border 0.4"].map(x => x.split(" "))
+  .map(x => P.transform("rgba(255,255,255," + x[1] + ")", x[0])).join(";"));
+JS
+  t "faint white, runtime styles" "$(node veil.js "$ROOT/src/ui/DarkMode.core.js")" "rgba(255,255,255,0.18);rgba(255,255,255,0.36);rgba(255,255,255,0.25);rgba(30,30,30,0.4);rgba(30,30,30,0.4)"
+fi
 
 # --- covers over pictures stay dark -------------------------------------------
 cat > cover.py <<'PY'

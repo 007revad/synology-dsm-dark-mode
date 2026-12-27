@@ -38,7 +38,7 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
   SYNO.SDS.DarkMode.Palette = (function () {
     const NEUTRAL_CHROMA = 0.045, SURFACE_L = 0.235, SURFACE_SPAN = 0.48;
     const TEXT_L = 0.93, TEXT_SPAN = 0.40, BORDER_L = 0.355, BORDER_SPAN = 0.45;
-    const ACCENT_TEXT_MIN_L = 0.80, INVISIBLE_BORDER_L = 0.97, TINT_MAX_ALPHA = 0.3;
+    const ACCENT_TEXT_MIN_L = 0.80, INVISIBLE_BORDER_L = 0.97, TINT_MAX_ALPHA = 0.3, VEIL_MAX_ALPHA = 0.36;
 
     const lin = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
     const unlin = c => (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055);
@@ -153,6 +153,10 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
           out = format([255, 255, 255], c[3]);
           cache[key] = out;
           return out;
+        }
+        if ((role === "bg" || role === "border") && c[3] <= VEIL_MAX_ALPHA && lch[1] < NEUTRAL_CHROMA && lch[0] >= INVISIBLE_BORDER_L) {
+          cache[key] = value;  // faint white lies on something dark, see transform() in darkgen.py
+          return value;
         }
         const next = roles[role](lch[0], lch[1]);
         out = format(fromOklch(next[0], next[1], lch[2]), c[3]);
@@ -650,8 +654,9 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
 
   // --------------------------------------------------------------------------
   // Help articles: DSM Help shows them in a frame, a page of its own with its
-  // own stylesheet. Without internet access it comes from this NAS and can be
-  // converted in place; the online page is another origin, see extra.css.
+  // own stylesheet. Without internet access it comes from this NAS (articles of
+  // packages from the folder of the package) and can be converted in place; the
+  // online page is another origin, see extra.css.
   // --------------------------------------------------------------------------
 
   SYNO.SDS.DarkMode.HelpPages = SYNO.SDS.DarkMode.HelpPages || (function () {
@@ -662,7 +667,7 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
     let started = false;
 
     // The class is missing on DSM 6.
-    const FRAME = 'iframe.help-iframe, iframe[src*="webman/help/"]';
+    const FRAME = 'iframe.help-iframe, iframe[src*="webman/help/"], iframe[src*="webman/3rdparty/"][src*="/help/"]';
     const frames = () => Array.from(document.querySelectorAll(FRAME));
 
     function page(frame) {

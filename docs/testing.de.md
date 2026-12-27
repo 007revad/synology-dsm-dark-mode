@@ -47,6 +47,19 @@ angemeldete Benutzer. Benutzer ohne Administratorrechte wurden nachgestellt, ind
 NAS neue Stylesheets ablehnte: Drive, Calendar und Contacts sind trotzdem dunkel. DSM 7.1.1 lehnt das
 Paket ab und lässt alles, wie es ist.
 
+### 1.0.16
+
+*DSM 6.2.4, 7.1.1 und 7.4.1*
+
+Hilfeartikel von Paketen sind dunkel: aus dem Ordner des Pakets auf dem NAS und
+von Synologys Server. In der Taskleiste heben sich die Linien und die
+Markierungen offener und aktiver Programme wieder ab. Die unter DSM 7.4.1 mit
+1.0.15 und 1.0.16 erzeugten Stylesheets wurden verglichen: Geändert haben sich
+nur Regeln mit schwachem Weiß, denn es liegt auf Flächen, die auch im hellen
+Design dunkel sind. Das Anmeldefeld von DSM 6 bleibt dunkel; dessen anderer Stil
+(„dunkel“) wurde nicht angesehen. `tests/run.sh` läuft mit Python 3 und unter
+DSM 6 mit Python 2.7 durch.
+
 ### 1.0.15
 
 *DSM 6.2.4, 7.1.1 und 7.4.1*

@@ -123,6 +123,7 @@ Users reported that it works on these devices:
 | --- | --- |
 | 7.4.1 | DS116, DS118, DS218, DS224+, DS916+, DS920+ |
 | 7.3.2 | DS423+ or DS220+ (the report did not say which) |
+| 7.2.2 | DS918+ |
 | 7.1.1 | DS215+, DS415+ |
 
 In Virtual DSM it was also tested with 7.4.1, 7.2.2, 7.1.1 and 6.2.4. Is your

@@ -250,6 +250,7 @@ BORDER_SPAN = 0.45
 ACCENT_TEXT_MIN_L = 0.80
 INVISIBLE_BORDER_L = 0.97  # neutral borders this light act like the surface
 TINT_MAX_ALPHA = 0.3       # dark neutral backgrounds up to this alpha are tints
+VEIL_MAX_ALPHA = 0.36      # white up to this alpha is a veil on something dark
 
 
 def _dark_bg(L, C, h, a):
@@ -308,6 +309,11 @@ def transform(rgba, role):
         # a white surface a little. On a dark surface the same contrast needs
         # a faint light tint; stronger dark overlays (dialog masks) stay dark.
         return 255, 255, 255, a
+    if role in ("bg", "border") and a <= VEIL_MAX_ALPHA and C < NEUTRAL_CHROMA and L >= INVISIBLE_BORDER_L:
+        # Faint white cannot be seen on a white surface. DSM uses it on what is
+        # dark in light mode too: taskbar, wallpaper, colored buttons. From 0.4
+        # on it fades disabled content and has to follow the surface.
+        return rgba
     fn = {"bg": _dark_bg, "text": _dark_text, "border": _dark_border}[role]
     L2, C2 = fn(L, C, h, a)
     r2, g2, b2 = oklch_to_rgb(L2, C2, h)
