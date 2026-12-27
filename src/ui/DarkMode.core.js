@@ -23,8 +23,9 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
   SYNO.SDS.DarkMode.STANDALONE = !!_S("standalone");
   // The package folder in the DSM web root ("webman/3rdparty/<package>/"), from
   // DSM's own app configuration: the package name differs between the GitHub
-  // and the SynoCommunity package.
-  SYNO.SDS.DarkMode.BASE = (function () {
+  // and the SynoCommunity package. The loader knows it already, except for an
+  // old one from the browser cache.
+  SYNO.SDS.DarkMode.BASE = SYNO.SDS.DarkMode.BASE || (function () {
     const entry = SYNO.SDS.Config.FnMap["SYNO.SDS.DarkMode.Instance"];
     const url = entry && entry.config && entry.config.jsBaseURL;
     return url ? url.replace(/\/?$/, "/") : "webman/3rdparty/DarkMode/";
@@ -1219,10 +1220,14 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
       }
     }
 
-    // Stylesheets of this page the build on the NAS does not know.
+    // Stylesheets of this page the build on the NAS does not know. The desktop
+    // gets a new URL when one changes. The page of a single app has versions of
+    // its own for the same files (DSM 6, Office), and each app would start a
+    // build: there only the path counts. The NAS notices changed files itself.
     function missingSheets(manifest) {
-      const known = new Set((manifest.hrefs || []).map(h => h.replace(/^(\.?\/)+/, "")));
-      return loadedSheets().filter(h => !known.has(h));
+      const name = h => DM.STANDALONE ? h.split("?", 1)[0] : h;
+      const known = new Set((manifest.hrefs || []).map(h => name(h.replace(/^(\.?\/)+/, ""))));
+      return loadedSheets().filter(h => !known.has(name(h)));
     }
 
     // The page of a single app: its stylesheets may be new to the NAS, which
@@ -1546,6 +1551,70 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
   })();
 
   // --------------------------------------------------------------------------
+  // Apps with a page of their own (Synology Drive, Office, Calendar, Contacts):
+  // DSM starts only that app there. It opens them in a tab of the same origin
+  // with window.open, so the page that opens one, the desktop or another such
+  // app, can ask DSM over there to start this app as well. Nothing is added to
+  // the page itself. A page opened by its address needs the add-on (webapps/).
+  // --------------------------------------------------------------------------
+
+  SYNO.SDS.DarkMode.AppPages = SYNO.SDS.DarkMode.AppPages || (function () {
+    // Same list as in webapps/web/standalone.js, see there.
+    const APPS = ["SYNO.SDS.Drive.Application", "SYNO.SDS.SheetStation.Application", "SYNO.Cal.Application", "SYNO.Contacts.AppInstance",
+      "SYNO.SDS.Office.Doc.Application", "SYNO.SDS.Office.Sheet.Application", "SYNO.SDS.Office.Presentation.Application"];
+    const FAST = 100, SLOW = 1000;  // ms between two looks at a page that is not ready
+    const PATIENCE = 60000;         // ms until a page counts as slow, or as none of a single app
+
+    // true: started, or nothing to do on this page
+    function ask(sds) {
+      const session = sds.Session;
+      // DSM fills this in step by step: signed in comes before the app.
+      if (!session || !session.isLogined || !session.standalone || !session.standaloneAppName) return false;
+      if (APPS.indexOf(session.standaloneAppName) < 0) return true;
+      // DSM drops a start silently while it does not know yet which apps the
+      // user may use.
+      if (!sds.AppLaunch || !sds.AppMgr || !sds.StatusNotifier || !sds.StatusNotifier.isAppEnabled(SYNO.SDS.DarkMode.APP)) return false;
+      sds.AppLaunch(SYNO.SDS.DarkMode.APP, { autoCenter: true });
+      return true;
+    }
+
+    function watch(page) {
+      const since = Date.now();
+      const look = () => {
+        let sds, done = false, signedOut = false;
+        try {
+          if (page.closed) return;
+          sds = page.SYNO && page.SYNO.SDS;
+          done = !!sds && ask(sds);
+          signedOut = !!sds && !!sds.Session && !sds.Session.isLogined;
+          // The next page in this tab, also after a reload.
+          if (done) page.addEventListener("pagehide", () => setTimeout(() => watch(page), 0), { once: true });
+        } catch (e) {
+          return;  // a page of someone else
+        }
+        const late = Date.now() - since > PATIENCE;
+        // Signed out: wait for the user.
+        if (!done && (signedOut || !late)) setTimeout(look, late ? SLOW : FAST);
+      };
+      look();
+    }
+
+    let started = false;
+    return {
+      init() {
+        if (started) return;
+        started = true;
+        const open = window.open;
+        window.open = function () {
+          const page = open.apply(this, arguments);
+          if (page && page !== window) watch(page);
+          return page;
+        };
+      }
+    };
+  })();
+
+  // --------------------------------------------------------------------------
   // App instance and taskbar tray
   // --------------------------------------------------------------------------
 
@@ -1566,6 +1635,7 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
     SYNO.SDS.DarkMode.WindowBorder.init();
     SYNO.SDS.DarkMode.Buttons.init();
     SYNO.SDS.DarkMode.ButtonBorder.init();
+    SYNO.SDS.DarkMode.AppPages.init();
     // The page of a single app has no taskbar. The user's choice comes from the
     // DSM desktop; DSM may drop the instance, the theme stays.
     if (SYNO.SDS.DarkMode.STANDALONE) return;

@@ -4,6 +4,7 @@
 #   ./build.sh                 -> dist/DarkMode-<version>-noarch.spk (DSM 7)
 #                                 dist/DarkMode-<version>-dsm6-noarch.spk (DSM 6.2.4)
 #                                 dist/DarkModeWebApps-<version>-noarch.spk
+#                                 dist/DarkModeWebApps-<version>-dsm6-noarch.spk
 #                                 (apps with a page of their own, webapps/)
 #   ./build.sh --stage <dir>   -> only the installed files, into <dir>
 #                                 (used by the SynoCommunity spksrc package)
@@ -131,34 +132,48 @@ done
 # checks the whole web server configuration before it starts such a package:
 # if that fails on some NAS, only this package stays off, not the theme. And
 # DSM 7.1.1 refuses this resource in packages not signed by Synology, so it
-# must never get into the main package. DSM 7.4.1 accepts it.
+# must never get into the main package. DSM 7.4.1 accepts it. DSM 6 has only the
+# "app-portal" part of it: a template from which DSM writes the rules.
 WEB="DarkModeWebApps"
 WEB_VERSION="$(tr -d '[:space:]' < webapps/VERSION)"
 W="$BUILD/webapps"
 mkdir -p "$W/target/web" "$W/spk"
-cp webapps/web/standalone.js "$W/target/web/"
+cp webapps/web/standalone.js webapps/web/DarkModeWebApps.json "$W/target/web/"
 sh webapps/rules.sh "$WEB" dsm > "$W/target/web/dsm.conf"
 sh webapps/rules.sh "$WEB" www > "$W/target/web/www.conf"
+sh webapps/rules.sh "$WEB" dsm6 > "$W/target/web/DarkModeWebApps.mustache"
 cp LICENSE "$W/target/LICENSE"
 find "$W/target" -type d -exec chmod 755 {} +
 find "$W/target" -type f -exec chmod 644 {} +
 tar --owner=0 --group=0 --numeric-owner --sort=name -C "$W/target" -czf "$W/spk/package.tgz" .
-cp -a webapps/conf webapps/scripts "$W/spk/"
+cp -a webapps/scripts "$W/spk/"
 cp package/PACKAGE_ICON.PNG package/PACKAGE_ICON_256.PNG LICENSE "$W/spk/"
-{
-  printf 'package="%s"\nversion="%s"\nos_min_ver="7.2-64561"\n' "$WEB" "$WEB_VERSION"
-  printf 'displayname="Dark Mode for DSM - Web Apps"\n'
-  printf 'description="%s"\n' "$(tr -d '\n"' < webapps/descriptions/enu.txt)"
-  for f in webapps/descriptions/*.txt; do
-    printf 'description_%s="%s"\n' "$(basename "$f" .txt)" "$(tr -d '\n"' < "$f")"
-  done
-  printf 'maintainer="%s"\nmaintainer_url="%s"\n' "$MAINTAINER" "$MAINTAINER_URL"
-  printf 'arch="noarch"\nthirdparty="yes"\nstartable="yes"\nctl_stop="yes"\n'
-  printf 'silent_upgrade="yes"\nsupport_center="no"\nstartstop_restart_services="nginx.service"\n'
-  printf 'checksum="%s"\n' "$(md5sum "$W/spk/package.tgz" | cut -d' ' -f1)"
-} > "$W/spk/INFO"
-SPK="$OUT/$WEB-$WEB_VERSION-noarch.spk"
-rm -f "$SPK"
-tar --owner=0 --group=0 --numeric-owner -C "$W/spk" -cf "$SPK" \
-  INFO package.tgz scripts conf PACKAGE_ICON.PNG PACKAGE_ICON_256.PNG LICENSE
-echo "built $SPK ($(du -h "$SPK" | cut -f1))"
+
+# <suffix> <os_min_ver> <name of the web server service> <conf/resource>
+webapps_spk() {
+  mkdir -p "$W/spk/conf"
+  cp webapps/conf/privilege "$W/spk/conf/"
+  cp "$4" "$W/spk/conf/resource"
+  {
+    printf 'package="%s"\nversion="%s"\nos_min_ver="%s"\n' "$WEB" "$WEB_VERSION" "$2"
+    printf 'displayname="Dark Mode for DSM - Web Apps"\n'
+    printf 'description="%s"\n' "$(tr -d '\n"' < webapps/descriptions/enu.txt)"
+    for f in webapps/descriptions/*.txt; do
+      printf 'description_%s="%s"\n' "$(basename "$f" .txt)" "$(tr -d '\n"' < "$f")"
+    done
+    printf 'maintainer="%s"\nmaintainer_url="%s"\n' "$MAINTAINER" "$MAINTAINER_URL"
+    printf 'arch="noarch"\nthirdparty="yes"\nstartable="yes"\nctl_stop="yes"\n'
+    printf 'silent_upgrade="yes"\nsupport_center="no"\nstartstop_restart_services="%s"\n' "$3"
+    printf 'checksum="%s"\n' "$(md5sum "$W/spk/package.tgz" | cut -d' ' -f1)"
+  } > "$W/spk/INFO"
+  SPK="$OUT/$WEB-$WEB_VERSION$1noarch.spk"
+  rm -f "$SPK"
+  tar --owner=0 --group=0 --numeric-owner -C "$W/spk" -cf "$SPK" \
+    INFO package.tgz scripts conf PACKAGE_ICON.PNG PACKAGE_ICON_256.PNG LICENSE
+  if [ -n "${SIGN_KEY:-}" ] && [ "$1" = "-dsm6-" ]; then
+    python3 "$ROOT/tools/sign-spk.py" --key "$SIGN_KEY" "$SPK" >/dev/null
+  fi
+  echo "built $SPK ($(du -h "$SPK" | cut -f1))"
+}
+webapps_spk "-" "7.2-64561" "nginx.service" webapps/conf/resource
+webapps_spk "-dsm6-" "6.2.4-25556" "nginx" webapps/conf-dsm6/resource

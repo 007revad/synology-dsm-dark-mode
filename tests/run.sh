@@ -831,6 +831,9 @@ t "same exceptions in the browser" "$(for n in COVER PAPER; do a="$(sed -n "s/^$
 # --- apps with a page of their own -------------------------------------------
 for kind in dsm www; do sh "$ROOT/webapps/rules.sh" some-package $kind > "$W/$kind.conf"; done
 t "web server rules" "$(grep '^location' "$W/dsm.conf" | tr -d '{' | tr -s ' ' | tr '\n' ';')" "location = /webman/login/dist/dsm.login-standalone.bundle.js ;location = /drive/webman/login/dist/dsm.login-standalone.bundle.js ;location = /calendar/webman/login/dist/dsm.login-standalone.bundle.js ;location = /photo/webman/login/dist/dsm.login-standalone.bundle.js ;location = /.dsm-dark-mode/dsm.login-standalone.bundle.js ;location = /contacts/webman/login/dist/dsm.login.bundle.js ;location = /chat/webman/login/dist/dsm.login.bundle.js ;location = /.dsm-dark-mode/dsm.login.bundle.js ;location = /webman/3rdparty/Contacts/pkg_entry.min.js ;location = /.dsm-dark-mode/pkg_entry.min.js ;location = /oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js ;location = /drive/oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js ;location = /.dsm-dark-mode/init_preload.js ;"
+sh "$ROOT/webapps/rules.sh" some-package dsm6 > "$W/dsm6.conf"
+t "web server rules of DSM 6" "$(grep '^location' "$W/dsm6.conf" | tr -d '{' | tr -s ' ' | sed 's/location = //; s/ $//' | tr '\n' ';')" "/webman/3rdparty/SynologyDrive-Drive/synodrive_common.js;/drive/webman/3rdparty/SynologyDrive-Drive/synodrive_common.js;/.dsm-dark-mode/synodrive_common.js;/webman/3rdparty/Calendar/synocalendar-common_utils.js;/calendar/webman/3rdparty/Calendar/synocalendar-common_utils.js;/.dsm-dark-mode/synocalendar-common_utils.js;/webman/3rdparty/Contacts/pkg_entry.min.js;/contacts/webman/3rdparty/Contacts/pkg_entry.min.js;/.dsm-dark-mode/pkg_entry.min.js;/oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js;/drive/oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js;/.dsm-dark-mode/init_preload.js;"
+t "template of DSM 6 without placeholders" "$(grep -c '{{' "$W/dsm6.conf")" "0"
 t "no rule twice in one server" "$(cat "$W/dsm.conf" "$W/www.conf" | grep '^location' | sort | uniq -d | wc -l | tr -d ' ')" "0"
 t "the desktop and DSM's login page load the original" "$(grep -c '^location . /webman/login/dist/dsm.login.bundle.js' "$W/dsm.conf")" "0"
 t "ports 80 and 443 have no DSM addresses" "$(grep -c '^location ^~ /webman' "$W/www.conf")" "0"
@@ -845,7 +848,7 @@ function run(name, states) {
   new Function("window", "setTimeout", src)(window, fn => queue.push(fn));
   for (const s of states) {
     window.SYNO = s && { SDS: { Session: s.session, AppMgr: {}, AppLaunch: app => started.push(app),
-      Config: s.map === undefined ? undefined : { FnMap: s.map }, StatusNotifier: { isAppEnabled: () => s.enabled } } };
+      Config: s.map === undefined ? undefined : { FnMap: s.map }, StatusNotifier: { isAppEnabled: () => s.enabled }, UserSettings: {} } };
     const fn = queue.shift();
     if (fn) fn();
   }
@@ -859,10 +862,76 @@ run("drive", [null, page("SYNO.SDS.Drive.Application", { map: undefined }), page
 run("own address", [page("SYNO.SDS.SheetStation.Application")]);
 run("photos", [page("SYNO.Foto.AppInstance")]);
 run("older version", [page("SYNO.SDS.Drive.Application", { map: { "SYNO.SDS.DarkMode.Instance": { config: {} } } })]);
+const office = "SYNO.SDS.Office.Doc.Application", other = {}; other[office] = {};
+const tried = [];
+global.fetch = url => { tried.push(url); return Promise.reject(new Error("no such package")); };
+run("office", [page(office)]);
+run("office on DSM 6", [page(office, { map: other })]);
+setTimeout(() => console.log("asked: " + tried.join()), 20);
 run("signed out", [{ session: { isLogined: false }, map, enabled: true }, { session: { isLogined: false }, map, enabled: true }]);
 console.log(links.join());
 JS
-  t "start on pages of single apps" "$(node "$W/standalone-test.js" "$ROOT/webapps/web/standalone.js" | tr '\n' ';')" "drive: SYNO.SDS.DarkMode.Instance, done;own address: SYNO.SDS.DarkMode.Instance, done;photos: -, done;older version: -, done;signed out: -, waits;webman/3rdparty/DarkMode/style.css;"
+  t "start on pages of single apps" "$(node "$W/standalone-test.js" "$ROOT/webapps/web/standalone.js" | tr '\n' ';')" "drive: SYNO.SDS.DarkMode.Instance, done;own address: SYNO.SDS.DarkMode.Instance, done;photos: -, done;older version: -, done;office: SYNO.SDS.DarkMode.Instance, done;office on DSM 6: -, done;signed out: -, waits;webman/3rdparty/DarkMode/style.css;asked: webman/3rdparty/DarkMode/config,webman/3rdparty/dsm-dark-mode/config;"
+  cat > "$W/desktop-test.js" <<'JS'
+const src = require("fs").readFileSync(process.argv[2], "utf8");
+const from = src.indexOf("SYNO.SDS.DarkMode.AppPages = ");
+const part = src.slice(from, src.indexOf("// ------", from));
+let clock = 0, queue = [];
+const SYNO = { SDS: { DarkMode: { APP: "app" } } };
+const later = (fn, ms) => queue.push([clock + ms, fn]);
+// Runs the timers up to a point in time; returns how many looks that took.
+function until(time) {
+  let n = 0;
+  for (;;) {
+    const next = queue.filter(q => q[0] <= time).sort((a, b) => a[0] - b[0])[0];
+    if (!next) break;
+    queue.splice(queue.indexOf(next), 1); clock = next[0]; next[1](); n++;
+  }
+  clock = time;
+  return n;
+}
+let next;
+const window = { open: (...args) => { window.args = args.join(); return next; } };
+new Function("SYNO", "window", "setTimeout", "Date", part)(SYNO, window, later, { now: () => clock });
+SYNO.SDS.DarkMode.AppPages.init();
+const wrapped = window.open;
+SYNO.SDS.DarkMode.AppPages.init();
+console.log("wrapped once " + (window.open === wrapped));
+const dsm = (app, enabled, more) => ({ SDS: Object.assign({ Session: { standalone: !!app, isLogined: true, standaloneAppName: app }, AppMgr: {},
+  StatusNotifier: { isAppEnabled: () => enabled } }, more) });
+function tab(name) {
+  const started = [];
+  let hide;
+  const t = { closed: false, addEventListener: (type, fn) => { hide = fn; }, leave: () => { const fn = hide; hide = null; fn(); },
+    show(syno) { if (syno) syno.SDS.AppLaunch = app => started.push(app); t.SYNO = syno; }, say: () => console.log(name + ": " + (started.join() || "-") + ", " + (queue.length ? "waits" : "done")) };
+  next = t;
+  return t;
+}
+const drive = "SYNO.SDS.Drive.Application";
+let t = tab("drive");
+console.log("same page returned " + (window.open("/?launchApp=x", "_blank") === t) + " " + window.args);
+until(200); t.show(dsm("", false)); until(300); t.show(dsm(drive, false)); until(600); t.say(); t.show(dsm(drive, true)); until(900); t.say();
+t.leave(); t.show(undefined); until(1200); t.show(dsm(drive, true)); until(1500); t.say();
+t = tab("closed"); window.open(); t.closed = true; until(2000); t.say();
+t = tab("photos"); t.show(dsm("SYNO.Foto.AppInstance", true)); window.open(); until(3000); t.say();
+t = tab("no page of DSM"); window.open(); until(70000); t.say();
+t = tab("desktop"); t.show(dsm("", true)); window.open(); until(135000); t.say();
+t = tab("signed out"); t.show({ SDS: { Session: { isLogined: false } } }); window.open(); until(200000); console.log("looks in 10 s: " + until(210000));
+t.show(dsm(drive, true)); until(212000); t.say();
+next = { closed: false, get SYNO() { throw new Error("cross origin"); } }; window.open(); console.log("other site: " + queue.length);
+next = null; console.log("blocked: " + window.open() + " " + queue.length);
+JS
+  t "start from the desktop" "$(node "$W/desktop-test.js" "$ROOT/src/ui/DarkMode.core.js" | tr '\n' ';')" "wrapped once true;same page returned true /?launchApp=x,_blank;drive: -, waits;drive: app, done;drive: app,app, done;closed: -, done;photos: -, done;no page of DSM: -, done;desktop: -, done;looks in 10 s: 10;signed out: app, done;other site: 0;blocked: null 0;"
+  cat > "$W/missing-test.js" <<'JS'
+const src = require("fs").readFileSync(process.argv[2], "utf8");
+const from = src.indexOf("    function missingSheets(");
+const body = src.slice(from, src.indexOf("\n    }\n", from) + 7);
+const loaded = ["webman/a.css?v=2", "webman/b.css?v=1", "webman/c.css"];
+for (const single of [false, true])
+  console.log(new Function("DM", "loadedSheets", body + "return missingSheets")({ STANDALONE: single }, () => loaded)({ hrefs: ["./webman/a.css?v=1", "/webman/b.css?v=1"] }).join());
+JS
+  t "same file with another version is new on the desktop only" "$(node "$W/missing-test.js" "$ROOT/src/ui/DarkMode.core.js" | tr '\n' ';')" "webman/a.css?v=2,webman/c.css;webman/c.css;"
+  t "same list of apps in both places" "$(for f in webapps/web/standalone.js src/ui/DarkMode.core.js; do sed -n '/SYNO.SDS.Drive.Application", "SYNO/,/\]/p' "$ROOT/$f" | grep -oE '"SYNO[^"]*"' | sort | tr '\n' ' '; echo; done | uniq | wc -l | tr -d ' ')" "1"
 fi
 
 echo "passed $PASS, failed $FAIL"

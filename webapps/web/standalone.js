@@ -1,7 +1,8 @@
 /* Dark Mode for DSM: apps with a page of their own (Synology Drive, Office,
  * Calendar, Contacts). DSM starts only that app there and skips its list of
  * apps to start automatically, so this asks DSM to start the Dark Mode app as
- * well. DSM's web server puts these lines in front of a file that only such
+ * well. (Opened from the DSM desktop, AppPages in DarkMode.core.js does the same
+ * without this package.) DSM's web server puts these lines in front of a file that only such
  * pages load, see rules.sh. The original follows below, fresh with every
  * request. */
 (function () {
@@ -27,6 +28,24 @@
     document.head.appendChild(link);
   }
 
+  // DSM 6 does not tell the pages of Synology Office about apps of other
+  // packages, so DSM cannot start this one: use its loader (DarkMode.js) directly.
+  function loadDirectly(i) {
+    var base = "webman/3rdparty/" + PACKAGES[i] + "/";
+    if (!PACKAGES[i]) return;
+    fetch(base + "config", { credentials: "same-origin" }).then(function (res) { return res.json(); }).then(function (config) {
+      if (!config["DarkMode.js"][APP].webApps) return;
+      var script = document.createElement("script");
+      script.src = base + "DarkMode.js";
+      script.onload = function () {
+        var dark = window.SYNO.SDS.DarkMode;
+        dark.BASE = base;
+        dark.Instance.prototype.initInstance.call({ checkAlive: function () {} }, { autoCenter: true });
+      };
+      document.head.appendChild(script);
+    }).catch(function () { loadDirectly(i + 1); });
+  }
+
   // true: done, or nothing to do on this page
   function start() {
     var sds = window.SYNO && window.SYNO.SDS;
@@ -40,6 +59,10 @@
     // DSM drops a start silently as long as it does not know yet which apps
     // and packages the user may use.
     var app = sds.Config.FnMap[APP];
+    if (!app && /\.Office\./.test(session.standaloneAppName) && sds.Config.FnMap[session.standaloneAppName] && sds.UserSettings && sds.AppMgr) {
+      loadDirectly(0);
+      return true;
+    }
     if (!sds.AppLaunch || !sds.AppMgr || !app || !sds.StatusNotifier.isAppEnabled(APP)) return false;
     // Older versions of Dark Mode expect the desktop.
     if (!app.config.webApps) return true;

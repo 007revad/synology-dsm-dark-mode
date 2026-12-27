@@ -88,40 +88,50 @@ Desktops dunkel.
 
 Nicht alles kann dunkel werden:
 
-- Apps mit einer eigenen Webseite brauchen den Zusatz weiter unten. Ohne ihn
-  bleiben Synology Drive, Office, Calendar, Contacts und die Anmeldeseite von
-  Photos hell.
+- Seiten von Synology Drive, Calendar und Contacts, die nicht vom DSM-Desktop aus
+  geöffnet wurden, Dokumente von Synology Office und die Anmeldeseiten von Apps
+  brauchen den Zusatz weiter unten.
 - Hilfeartikel und das Formular des Support-Centers kommen von Synologys Servern.
   Ihre Farben werden nur umgekehrt, Bilder darin sehen daher wie Negative aus.
 - „Dunkel“ bei hellem Betriebssystem kann beim Laden kurz das helle Design zeigen.
 
-## Zusatz für Web-Apps
+## Web-Apps: Drive, Office, Calendar, Contacts
 
-Synology Drive, Office, Calendar und Contacts öffnen sich auf einer eigenen Seite, auf
-der DSM kein anderes Paket lädt. Das kleine zweite Paket
-`DarkModeWebApps-<Version>-noarch.spk` stellt auch sie dunkel dar, dazu die
-Anmeldeseiten dieser Apps und die von Photos und Chat. Es braucht Dark Mode for DSM ab
-1.0.15 und richtet sich nach dessen Einstellungen.
+Diese Apps öffnen sich auf einer eigenen Seite, auf der DSM kein anderes Paket lädt. Ab
+1.0.16 sind **Drive, Calendar und Contacts dunkel, wenn man sie vom DSM-Desktop aus
+öffnet**, unter DSM 6.2.4, 7.1.1 und 7.4.1 und ohne weitere Installation.
 
-- **DSM:** geprüft mit 7.4.1. DSM 7.1.1 nimmt es nicht an, 7.2 und 7.3 sind ungetestet.
+Was der Desktop nicht erreicht, übernimmt der kleine Zusatz `DarkModeWebApps`:
+
+| | Dark Mode for DSM | mit Zusatz |
+| --- | --- | --- |
+| Drive, Calendar, Contacts, aus DSM geöffnet | ja | ja |
+| direkt aufgerufen, zum Beispiel Lesezeichen oder `/drive` | nein | ja |
+| Dokumente von Synology Office | nein | ja |
+| Anmeldeseiten dieser Apps sowie von Photos und Chat | nein | ja, nicht unter DSM 6 |
+
+- **DSM 7.2 oder neuer:** `DarkModeWebApps-<Version>-noarch.spk`, geprüft mit 7.4.1; 7.2
+  und 7.3 sind ungetestet. **DSM 6.2.4:** `DarkModeWebApps-<Version>-dsm6-noarch.spk`.
+  DSM 7.0 und 7.1 nehmen den Zusatz nicht an.
+- **Neu laden** lässt eine Seite ohne Zusatz dunkel, solange der DSM-Desktop noch offen ist.
 - **Office:** Menüs und Symbolleisten werden dunkel, das Papier der Dokumente bleibt
   weiß.
 - **Synology Chat und Photos** haben ein eigenes dunkles Design; in Chat wählt man es in
   den Einstellungen der App.
 - Eine App mit eigenem Port, eigener Domain oder eigenem Namen im **Anmeldeportal**
-  bleibt hell; die Standardnamen wie `/drive` funktionieren. Seiten hinter einem
-  Freigabe-Link bleiben ebenfalls hell.
+  bleibt hell; die Standardnamen wie `/drive` funktionieren, unter DSM 6 nur auf DSMs
+  eigenen Ports. Seiten hinter einem Freigabe-Link bleiben ebenfalls hell.
 - Symbole einer App können fehlen, bis ein Administrator diese App einmal geöffnet hat:
   Dann erzeugt das NAS sie.
 
-**Warum ein zweites Paket?** Diese Seiten lassen sich nur mit einer Regel für DSMs
-Webserver erreichen, die DSM ergänzt, solange der Zusatz läuft.
+**Warum ein zweites Paket?** Der Rest lässt sich nur mit einer Regel für DSMs Webserver
+erreichen, die DSM ergänzt, solange der Zusatz läuft.
 
 - DSM 7.1.1 lehnt Pakete mit so einer Regel ab, wenn Synology sie nicht signiert hat. Im
   Hauptpaket würde sie dort jedes Update verhindern.
 - DSM prüft vor dem Start eines solchen Pakets die ganze Webserver-Konfiguration. Findet
   es ein Problem, bleibt nur der Zusatz aus, und der Desktop bleibt dunkel.
-- Ohne diese Apps braucht man die Regel gar nicht.
+- Viele brauchen die Regel gar nicht.
 
 ## Geräte
 

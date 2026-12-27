@@ -27,6 +27,16 @@ stylesheet, build when the start page is not reachable (reverse proxy).
 
 The newest version comes first.
 
+### Add-on for web apps 0.9.1
+
+*DSM 6.2.4 and 7.4.1; with Dark Mode for DSM 1.0.16*
+
+New package for DSM 6.2.4 (Drive 3.0.5, Office 3.3.3, Calendar 2.4.8, Contacts 1.0.4):
+the apps opened from DSM and by address (`/drive`, `/calendar`), documents,
+spreadsheets and slides. The rule loads without restarting the web server and is gone
+after stopping the package. Login pages of the apps stay light there. On DSM 7.4.1 Drive
+and Contacts by address, together with the main package.
+
 ### Add-on for web apps 0.9.0
 
 *DSM 7.4.1; with Dark Mode for DSM 1.0.15*
@@ -54,6 +64,9 @@ active programs stand out again. The stylesheets created on DSM 7.4.1 with 1.0.1
 and 1.0.16 were compared: only rules with faint white changed, as they lie on
 something that is dark in light mode, too. The panel of the login form of
 DSM 6 stays dark; its other style ("dark") was not looked at.
+Drive, Calendar and Contacts opened from the desktop are dark without the add-on, also
+after a reload (DSM 7.4.1: Drive and Contacts). Opening the apps again starts no new
+build on the NAS.
 `tests/run.sh` passes with Python 3 and with Python 2.7 on DSM 6.
 
 ### 1.0.15

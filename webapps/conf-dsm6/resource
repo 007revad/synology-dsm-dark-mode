@@ -1,0 +1,8 @@
+{
+  "web-config": {
+    "app-portal": {
+      "json-relpath": "web/DarkModeWebApps.json",
+      "mustache-relpath": "web/DarkModeWebApps.mustache"
+    }
+  }
+}

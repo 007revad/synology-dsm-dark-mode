@@ -29,6 +29,16 @@ Proxy).
 
 Die neueste Version steht zuerst.
 
+### Zusatz für Web-Apps 0.9.1
+
+*DSM 6.2.4 und 7.4.1; mit Dark Mode for DSM 1.0.16*
+
+Neues Paket für DSM 6.2.4 (Drive 3.0.5, Office 3.3.3, Calendar 2.4.8, Contacts 1.0.4):
+die Apps aus DSM heraus und direkt aufgerufen (`/drive`, `/calendar`), Dokumente,
+Tabellen und Folien. Die Regel wird geladen, ohne den Webserver neu zu starten, und ist
+nach dem Anhalten des Pakets weg. Die Anmeldeseiten der Apps bleiben dort hell. Unter
+DSM 7.4.1 Drive und Contacts direkt aufgerufen, zusammen mit dem Hauptpaket.
+
 ### Zusatz für Web-Apps 0.9.0
 
 *DSM 7.4.1; mit Dark Mode for DSM 1.0.15*
@@ -57,7 +67,9 @@ Markierungen offener und aktiver Programme wieder ab. Die unter DSM 7.4.1 mit
 1.0.15 und 1.0.16 erzeugten Stylesheets wurden verglichen: Geändert haben sich
 nur Regeln mit schwachem Weiß, denn es liegt auf Flächen, die auch im hellen
 Design dunkel sind. Das Anmeldefeld von DSM 6 bleibt dunkel; dessen anderer Stil
-(„dunkel“) wurde nicht angesehen. `tests/run.sh` läuft mit Python 3 und unter
+(„dunkel“) wurde nicht angesehen. Drive, Calendar und Contacts sind vom Desktop aus
+geöffnet auch ohne Zusatz dunkel, auch nach dem Neuladen (DSM 7.4.1: Drive und
+Contacts). Erneutes Öffnen löst auf dem NAS keinen neuen Build aus. `tests/run.sh` läuft mit Python 3 und unter
 DSM 6 mit Python 2.7 durch.
 
 ### 1.0.15

@@ -1,0 +1,8 @@
+{
+  "application": "Dark Mode for DSM - Web Apps",
+  "id": "SYNO.SDS.DarkMode.Instance",
+  "injectable": false,
+  "index": "index.cgi",
+  "root": "/usr/syno/synoman",
+  "version": 2
+}

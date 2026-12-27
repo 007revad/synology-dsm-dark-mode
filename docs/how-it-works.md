@@ -58,20 +58,27 @@ the theme on the NAS from the stylesheets DSM actually loads:
    as a file. The desktop script makes the dark copies of those rules in the
    browser, with the same roles, palette and specificity boost, and follows
    the same switch.
-9. **Apps with a page of their own** (Drive, Office, Calendar, Contacts) need the
-   add-on in `webapps/`. DSM links only the styles of that app there and starts
-   no other package. The add-on brings a web server rule, with DSM's own
-   mechanism for packages (`web-config` in `conf/resource`): one small file that
-   only such pages load is answered with a few lines (`web/standalone.js`)
-   followed by the original, fresh on every request. These lines ask DSM to
-   start the Dark Mode app on that page, or add its stylesheet on the login page
-   of the app. Nothing of DSM or the apps is copied or changed, the desktop and
-   its login page do not load these files, and DSM removes the rule when the
-   add-on is stopped. DSM 7.4.1 accepts this from any package; DSM 7.1.1
-   reserves it for packages signed by Synology. DSM also checks the whole web
-   server configuration before it starts such a package, hence the separate one.
-   Stylesheets the NAS does not know yet are converted in the browser first.
-   Rules for the contents of Office documents are left out: paper stays white.
+9. **Apps with a page of their own** (Drive, Office, Calendar, Contacts): DSM links
+   only the styles of that app there and starts no other package. There are two ways in:
+   - **From the desktop** (`AppPages` in `DarkMode.core.js`): DSM opens the app with
+     `window.open` in a tab of the same origin. The desktop script then asks DSM on the
+     new page to start the Dark Mode app there as well, also after a reload. Nothing is
+     added to the page. Office documents are out of reach: Drive opens them without a
+     link between the two tabs (`noopener`).
+   - **The add-on in `webapps/`** for all other cases. It brings a web server rule with
+     DSM's own mechanism for packages (`web-config` in `conf/resource`): one small
+     file that only such pages load is answered with a few lines (`web/standalone.js`)
+     followed by the original, fresh on every request. These lines ask DSM to start the
+     Dark Mode app on that page, or add its stylesheet on the login page of the app.
+     Nothing of DSM or the apps is copied or changed, the desktop and its login page do
+     not load these files, and DSM removes the rule when the add-on is stopped. DSM 7.4.1
+     accepts this from any package; DSM 7.1.1 reserves it for packages signed by
+     Synology. DSM 6.2.4 has it as a template (`app-portal`), the way Synology's own apps
+     use it. DSM also checks the whole web server configuration before it starts such a
+     package, hence the separate one.
+
+   Stylesheets the NAS does not know yet are converted in the browser first. Rules for
+   the contents of Office documents are left out: paper stays white.
 
 The light theme is not changed at all: with "Light" the computed colors of
 all elements are identical to DSM without the package.

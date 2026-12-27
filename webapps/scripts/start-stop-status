@@ -1,7 +1,9 @@
 #!/bin/sh
 # Nothing runs here: DSM itself adds the web server rules of the package on
 # start and removes them on stop (conf/resource).
-FLAG="${SYNOPKG_PKGVAR:-/var/packages/${SYNOPKG_PKGNAME:-DarkModeWebApps}/var}/enabled"
+DIR="/var/packages/${SYNOPKG_PKGNAME:-DarkModeWebApps}"
+FLAG="${SYNOPKG_PKGVAR:-$DIR/var}/enabled"
+[ -d "${FLAG%/*}" ] || FLAG="$DIR/etc/enabled"  # DSM 6 has no var folder
 
 case "$1" in
   start) touch "$FLAG" ;;
