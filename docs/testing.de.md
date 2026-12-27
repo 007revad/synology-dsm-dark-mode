@@ -37,7 +37,8 @@ Neues Paket für DSM 6.2.4 (Drive 3.0.5, Office 3.3.3, Calendar 2.4.8, Contacts 
 die Apps aus DSM heraus und direkt aufgerufen (`/drive`, `/calendar`), Dokumente,
 Tabellen und Folien. Die Regel wird geladen, ohne den Webserver neu zu starten, und ist
 nach dem Anhalten des Pakets weg. Die Anmeldeseiten der Apps bleiben dort hell. Unter
-DSM 7.4.1 Drive und Contacts direkt aufgerufen, zusammen mit dem Hauptpaket.
+DSM 7.4.1 (Drive 4.0.4, Office 3.8.0, Contacts 1.0.12): Drive und Contacts direkt
+aufgerufen sowie neue Dokumente, Tabellen und Folien, zusammen mit dem Hauptpaket.
 
 ### Zusatz für Web-Apps 0.9.0
 
@@ -69,8 +70,10 @@ nur Regeln mit schwachem Weiß, denn es liegt auf Flächen, die auch im hellen
 Design dunkel sind. Das Anmeldefeld von DSM 6 bleibt dunkel; dessen anderer Stil
 („dunkel“) wurde nicht angesehen. Drive, Calendar und Contacts sind vom Desktop aus
 geöffnet auch ohne Zusatz dunkel, auch nach dem Neuladen (DSM 7.4.1: Drive und
-Contacts). Erneutes Öffnen löst auf dem NAS keinen neuen Build aus. `tests/run.sh` läuft mit Python 3 und unter
-DSM 6 mit Python 2.7 durch.
+Contacts). Erneutes Öffnen löst auf dem NAS keinen neuen Build aus. Dieser Teil
+kam mit den ersetzten Dateien (27. Dezember, spätabends); sie lassen sich unter DSM 6.2.4 und 7.4.1 über die
+ersten Dateien von 1.0.16 installieren. `tests/run.sh` läuft mit Python 3 und unter DSM 6
+mit Python 2.7 durch.
 
 ### 1.0.15
 

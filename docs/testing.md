@@ -34,8 +34,9 @@ The newest version comes first.
 New package for DSM 6.2.4 (Drive 3.0.5, Office 3.3.3, Calendar 2.4.8, Contacts 1.0.4):
 the apps opened from DSM and by address (`/drive`, `/calendar`), documents,
 spreadsheets and slides. The rule loads without restarting the web server and is gone
-after stopping the package. Login pages of the apps stay light there. On DSM 7.4.1 Drive
-and Contacts by address, together with the main package.
+after stopping the package. Login pages of the apps stay light there. On DSM 7.4.1
+(Drive 4.0.4, Office 3.8.0, Contacts 1.0.12): Drive and Contacts by address, and new
+documents, spreadsheets and slides, together with the main package.
 
 ### Add-on for web apps 0.9.0
 
@@ -66,7 +67,8 @@ something that is dark in light mode, too. The panel of the login form of
 DSM 6 stays dark; its other style ("dark") was not looked at.
 Drive, Calendar and Contacts opened from the desktop are dark without the add-on, also
 after a reload (DSM 7.4.1: Drive and Contacts). Opening the apps again starts no new
-build on the NAS.
+build on the NAS. This part came with the replaced files (late on 27 December); installing them over the
+first files of 1.0.16 works on DSM 6.2.4 and 7.4.1.
 `tests/run.sh` passes with Python 3 and with Python 2.7 on DSM 6.
 
 ### 1.0.15
