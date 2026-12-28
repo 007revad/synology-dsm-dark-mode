@@ -72,7 +72,7 @@ img.dsmdark-icon-plate {
 /* The form of Support Center and, when the browser is online, the articles of
    DSM Help are pages of Synology's servers, which no rule here can reach. White
    becomes #1f1f1f this way, colors stay roughly. (Articles from the NAS have a
-   relative address and are converted by HelpPages in DarkMode.core.js.) */
+   relative address and are converted by FramePages in DarkMode.core.js.) */
 #iframe_form,
 .help-iframe[src*="//"],
 iframe[src*="/cgi/knowledgebase/"] {
@@ -181,4 +181,11 @@ iframe[src*="/cgi/knowledgebase/"] {
 .Contacts_ReactSelect__option--is-focused:not(#dsmdark),
 .Contacts_ReactSelect__option--is-selected:not(#dsmdark) {
   background-color: #2b3036;
+}
+
+/* Hyper Backup: the pictures of the tasks have a light disc in them for hovered
+   and selected tasks. The row shows both anyway: keep the plain picture. */
+.syno-app-backup .syno-ux-modulelist .x-tree-node-leaf.x-tree-node-over .x-tree-node-icon:not(#dsmdark),
+.syno-app-backup .syno-ux-modulelist .x-tree-node-leaf.x-tree-selected .x-tree-node-icon:not(#dsmdark) {
+  background-position: 0 0 !important;
 }

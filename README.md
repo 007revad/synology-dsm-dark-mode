@@ -88,6 +88,9 @@ Not everything can be dark:
   below.
 - Help articles and the form of Support Center come from Synology's servers. Their
   colors are only inverted, so pictures in them look like negatives.
+- Packages of other developers that show a page of their own in their window, such as
+  Syno Toolbox, Drive Info or synOCR, are converted in the browser. Pictures and charts
+  in them keep their colors.
 - "Dark" with a light operating system can show the light theme for a moment
   while the page loads.
 
@@ -111,6 +114,8 @@ What the desktop cannot reach needs the small add-on `DarkModeWebApps`:
   DSM 7.0 and 7.1 do not accept the add-on.
 - **Reloading a page** without the add-on keeps it dark while the DSM desktop is still open.
 - **Office:** menus and toolbars turn dark, the paper of your documents stays white.
+- **Note Station** is dark in its window on the desktop, with the text of the notes. Only
+  the display changes, notes are saved as before. Opened by address, your choice of light or dark counts with the add-on.
 - **Synology Chat and Photos** have a dark theme of their own; in Chat you choose it in
   the settings of the app.
 - An app with a port, a domain or a name of its own in the **Login Portal** stays light;
@@ -134,7 +139,7 @@ Users reported that it works on these devices:
 
 | DSM | Devices |
 | --- | --- |
-| 7.4.1 | DS116, DS118, DS218, DS224+, DS916+, DS920+ |
+| 7.4.1 | DS116, DS118, DS216j, DS218, DS218j, DS224+, DS916+, DS920+ |
 | 7.3.2 | DS423+ or DS220+ (the report did not say which) |
 | 7.2.2 | DS918+ |
 | 7.1.1 | DS215+, DS415+ |

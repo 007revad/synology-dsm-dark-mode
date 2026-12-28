@@ -93,6 +93,9 @@ Nicht alles kann dunkel werden:
   brauchen den Zusatz weiter unten.
 - Hilfeartikel und das Formular des Support-Centers kommen von Synologys Servern.
   Ihre Farben werden nur umgekehrt, Bilder darin sehen daher wie Negative aus.
+- Pakete anderer Entwickler, die in ihrem Fenster eine eigene Seite zeigen, zum Beispiel
+  Syno Toolbox, Drive Info oder synOCR, werden im Browser umgefärbt. Bilder und
+  Diagramme darin behalten ihre Farben.
 - „Dunkel“ bei hellem Betriebssystem kann beim Laden kurz das helle Design zeigen.
 
 ## Web-Apps: Drive, Office, Calendar, Contacts
@@ -116,6 +119,8 @@ Was der Desktop nicht erreicht, übernimmt der kleine Zusatz `DarkModeWebApps`:
 - **Neu laden** lässt eine Seite ohne Zusatz dunkel, solange der DSM-Desktop noch offen ist.
 - **Office:** Menüs und Symbolleisten werden dunkel, das Papier der Dokumente bleibt
   weiß.
+- **Note Station** ist in ihrem Fenster auf dem Desktop dunkel, samt Text der Notizen. Das
+  betrifft nur die Anzeige, gespeichert werden Notizen wie bisher. Direkt aufgerufen gilt Ihre Wahl von Hell oder Dunkel mit dem Zusatz.
 - **Synology Chat und Photos** haben ein eigenes dunkles Design; in Chat wählt man es in
   den Einstellungen der App.
 - Eine App mit eigenem Port, eigener Domain oder eigenem Namen im **Anmeldeportal**
@@ -139,7 +144,7 @@ Auf diesen Geräten läuft es laut Rückmeldungen von Nutzern:
 
 | DSM | Geräte |
 | --- | --- |
-| 7.4.1 | DS116, DS118, DS218, DS224+, DS916+, DS920+ |
+| 7.4.1 | DS116, DS118, DS216j, DS218, DS218j, DS224+, DS916+, DS920+ |
 | 7.3.2 | DS423+ oder DS220+ (die Rückmeldung nannte nicht, welches) |
 | 7.2.2 | DS918+ |
 | 7.1.1 | DS215+, DS415+ |

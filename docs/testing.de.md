@@ -29,6 +29,14 @@ Proxy).
 
 Die neueste Version steht zuerst.
 
+### Zusatz für Web-Apps 0.9.2
+
+*DSM 7.4.1; mit Dark Mode for DSM 1.0.16-6*
+
+Note Station 2.6.11, aufgerufen mit `/?launchApp=…`: Das Design und die Wahl des Benutzers
+zwischen Hell und Dunkel sind da. Der Kurzname `/note` wurde nicht ausprobiert. Die Regeln
+für DSM 6 sind unverändert.
+
 ### Zusatz für Web-Apps 0.9.1
 
 *DSM 6.2.4 und 7.4.1; mit Dark Mode for DSM 1.0.16*
@@ -57,6 +65,26 @@ Freigabe-Link von Drive laden keine der ergänzten Zeilen, weder für Gäste noc
 angemeldete Benutzer. Benutzer ohne Administratorrechte wurden nachgestellt, indem das
 NAS neue Stylesheets ablehnte: Drive, Calendar und Contacts sind trotzdem dunkel. DSM 7.1.1 lehnt das
 Paket ab und lässt alles, wie es ist.
+
+### 1.0.16-6
+
+*DSM 6.2.4, 7.1.1 und 7.4.1; Firefox, unter 7.4.1 auch Chromium*
+
+Pakete mit eigener Seite unter DSM 7.4.1: Syno Toolbox 2.0.47 (alle Reiter außer dem
+Diagramm unter „CPU Usage“), Drive Info 2.5.79, Ookla Speedtest 1.1.40, Libre Speedtest und
+synOCR 2.2.0: keine hellen Flächen und kein Text mit einem Kontrast unter 3:1; „Snapshots“
+der Syno Toolbox wurde nur angesehen. Beim Wechsel zu Hell und zurück ist die
+ursprüngliche Seite wieder da. Unter DSM 7.1.1 die Syno Toolbox, unter DSM 6.2.4 (das diese
+Pakete ohne vertrauenswürdige Signatur ablehnt) ihre Hilfeseite und eine eigens
+angelegte Testseite. Last: unter 2 ms Skriptzeit in 8 Sekunden in Ruhe, 35 ms bei einer
+Seite, die sich 60-mal pro Sekunde ändert.
+
+Note Station: Liste, Symbolleiste und eine Notiz mit farbigem, markiertem und zitiertem
+Text und einer Tabelle; der gespeicherte Text enthält keine der ergänzten Regeln. Hyper
+Backup: Symbol einer rsync-Aufgabe, überfahren und markiert, in der Aufgabenliste
+nachgestellt.
+
+`tests/run.sh` läuft mit Python 3 und unter DSM 6 mit Python 2.7 durch.
 
 ### 1.0.16
 

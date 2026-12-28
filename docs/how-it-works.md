@@ -108,6 +108,20 @@ all elements are identical to DSM without the package.
   would largely vanish on the dark background (dark shapes without a light
   outline) get a light plate behind them.
 
+## Pages in frames
+
+Many packages that are not from Synology show a page of their own in their window, and
+so do DSM Help and the notes of Note Station. If such a page comes from this NAS,
+`FramePages` in `DarkMode.core.js` adds one `<style>` to it, with dark copies of its rules
+and of the colors in `style` attributes. This happens in the browser, when the page is
+loaded or changes; nothing runs on the NAS for it.
+
+- Pages with dark colors of their own stay as they are.
+- Viewers and editors of Synology that show documents are left out.
+- A frame with `sandbox` cannot be reached. If scripts are switched off in it, it gets
+  its page (`srcdoc`) again with the dark rules in it.
+- Pages from other servers or ports cannot be reached.
+
 ## Progress and log
 
 - While the first build runs, the generator adds the percentage to

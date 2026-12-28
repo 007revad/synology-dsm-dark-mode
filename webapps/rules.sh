@@ -69,5 +69,7 @@ file /webman/login/dist/dsm.login-standalone.bundle.js dsm: /drive /calendar /ph
 # its own.
 file /webman/login/dist/dsm.login.bundle.js /contacts /chat
 file /webman/3rdparty/Contacts/pkg_entry.min.js dsm:
+# Note Station, whose pages get DSM's own files.
+file /webman/3rdparty/NoteStation/notestation.js dsm: /note
 # Documents of Synology Office.
 file /webman/3rdparty/Spreadsheet/dist/init_preload.js dsm:/oo/r /drive/oo/r

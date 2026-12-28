@@ -116,6 +116,20 @@ Farben aller Elemente identisch mit DSM ohne Paket.
   haben. Icons, die auf dem dunklen Hintergrund weitgehend verschwinden würden
   (dunkle Formen ohne hellen Rand), bekommen eine helle Kachel hinterlegt.
 
+## Seiten in Rahmen
+
+Viele Pakete, die nicht von Synology stammen, zeigen in ihrem Fenster eine eigene Seite,
+ebenso die DSM-Hilfe und die Notizen der Note Station. Kommt so eine Seite von diesem
+NAS, ergänzt `FramePages` in `DarkMode.core.js` dort ein `<style>` mit dunklen Kopien ihrer
+Regeln und der Farben in `style`-Attributen. Das geschieht im Browser, wenn die Seite
+geladen wird oder sich ändert; auf dem NAS läuft dafür nichts.
+
+- Seiten mit eigenen dunklen Farben bleiben, wie sie sind.
+- Betrachter und Editoren von Synology, die Dokumente zeigen, sind ausgenommen.
+- Ein Rahmen mit `sandbox` ist nicht erreichbar. Sind darin Skripte abgeschaltet, bekommt
+  er seine Seite (`srcdoc`) noch einmal, mit den dunklen Regeln darin.
+- Seiten von anderen Servern oder Ports sind nicht erreichbar.
+
 ## Fortschritt und Protokoll
 
 - Während der ersten Erstellung trägt der Generator den Prozentwert in

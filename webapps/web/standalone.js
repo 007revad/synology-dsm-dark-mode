@@ -1,5 +1,5 @@
 /* Dark Mode for DSM: apps with a page of their own (Synology Drive, Office,
- * Calendar, Contacts). DSM starts only that app there and skips its list of
+ * Calendar, Contacts, Note Station). DSM starts only that app there and skips its list of
  * apps to start automatically, so this asks DSM to start the Dark Mode app as
  * well. (Opened from the DSM desktop, AppPages in DarkMode.core.js does the same
  * without this package.) DSM's web server puts these lines in front of a file that only such
@@ -8,11 +8,12 @@
 (function () {
   var APP = "SYNO.SDS.DarkMode.Instance";
   // Pages the theme was checked with. Not here: Synology Photos and Chat have
-  // dark themes of their own, File Station and Note Station get the stylesheet
-  // from DSM. Opened with an address of its own (/drive), Drive first has the
+  // dark themes of their own, File Station gets the stylesheet from DSM. So does
+  // Note Station, but the choice of the user counts only with the app. Opened with an address of its own (/drive), Drive first has the
   // name of that address and its own one later.
   var PAGES = ["SYNO.SDS.Drive.Application", "SYNO.SDS.SheetStation.Application", "SYNO.Cal.Application", "SYNO.Contacts.AppInstance",
-    "SYNO.SDS.Office.Doc.Application", "SYNO.SDS.Office.Sheet.Application", "SYNO.SDS.Office.Presentation.Application"];
+    "SYNO.SDS.Office.Doc.Application", "SYNO.SDS.Office.Sheet.Application", "SYNO.SDS.Office.Presentation.Application",
+    "SYNO.SDS.NoteStation.Application"];
   var PACKAGES = ["DarkMode", "dsm-dark-mode"];  // from GitHub, from SynoCommunity
   var tries = 0;
   var login = false;
@@ -50,6 +51,8 @@
   function start() {
     var sds = window.SYNO && window.SYNO.SDS;
     var session = sds && sds.Session;
+    // The desktop loads the file of Note Station as well.
+    if (sds && sds.DarkMode && sds.DarkMode.tray) return true;
     if (session && session.isLogined === false && !login) {
       login = true;
       linkStyles(0);

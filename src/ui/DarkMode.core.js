@@ -418,21 +418,26 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
     // Light values of DSM's global variables (from the original stylesheets,
     // not computed: in dark mode those are already dark).
     function originalRootVars() {
-      if (rootVars) return rootVars;
-      rootVars = {};
-      for (const sheet of document.styleSheets) {
-        if (!sheet.href || sheet.href.indexOf(SYNO.SDS.DarkMode.BASE) >= 0) continue;
+      if (!rootVars) {
+        rootVars = readRootVars(Array.from(document.styleSheets).filter(s => s.href && s.href.indexOf(SYNO.SDS.DarkMode.BASE) < 0));
+      }
+      return rootVars;
+    }
+
+    function readRootVars(sheets) {
+      const vars = {};
+      for (const sheet of sheets) {
         let rules;
         try { rules = sheet.cssRules; } catch (e) { continue; }
         for (const rule of rules) {
-          if (rule.type !== CSSRule.STYLE_RULE || !/^(:root|html)$/.test(rule.selectorText.trim())) continue;
+          if (rule.type !== CSSRule.STYLE_RULE || !splitTop(rule.selectorText).some(s => /^(:root|html)$/.test(s))) continue;
           for (let i = 0; i < rule.style.length; i++) {
             const name = rule.style[i];
-            if (name.startsWith("--")) rootVars[name] = rule.style.getPropertyValue(name).trim();
+            if (name.startsWith("--")) vars[name] = rule.style.getPropertyValue(name).trim();
           }
         }
       }
-      return rootVars;
+      return vars;
     }
 
     function resolveVar(name, seen) {
@@ -455,7 +460,23 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
     const isCoverRule = selector => splitTop(selector).every(s => COVER.test(s.split(/[\s>+~]+/).pop()));
     const isButtonVariable = name => BUTTON.test(name) && !/border-action|__input/i.test(name);
 
+    // Colors taken apart, as Bootstrap writes them: "--x-rgb: 255, 255, 255" and
+    // "rgba(var(--x-rgb), var(--x-opacity))".
+    function joinColor(value, role, button) {
+      return value.replace(/rgba?\(\s*var\(\s*(--[\w-]+)\s*\)\s*,\s*((?:[^()]|\([^()]*\))*)\)/gi, (m, name, alpha) => {
+        const rgb = originalRootVars()[name];
+        if (!rgb || !/^\d+\s*,\s*\d+\s*,\s*\d+$/.test(rgb)) return m;
+        if (!/var\(/.test(alpha)) return "rgba(" + rgb + "," + alpha + ")";
+        const c = "rgb(" + rgb + ")";
+        const probe = document.createElement("i");
+        probe.style.color = (button && P.button(c, role)) || P.transform(c, role);
+        const d = probe.style.color.match(/\d+/g);
+        return d ? "rgba(" + d.slice(0, 3).join(",") + "," + alpha + ")" : m;
+      });
+    }
+
     function darken(value, role, button) {
+      value = joinColor(value, role, button);
       value = value.replace(/var\(\s*(--[\w-]+)\s*(?:,[^()]*)?\)/g, (m, name) => resolveVar(name, []) || m);
       return value.split(/(url\((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^)]*)\))/i).map(part => (/^url\(/i.test(part) ? part
         : part.replace(COLOR, c => (button && P.button(c, role)) || P.transform(c, role)))).join("");
@@ -470,7 +491,7 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
       if (one) return "var(" + one[1] + BORDER_COLOR_SUFFIX + ", " + BORDER_FALLBACK + ")";
       const list = tokens(value);
       const literal = list.find(t => {
-        if (/^(?:transparent|currentcolor)$/i.test(t)) return true;
+        if (/^(?:transparent|currentcolor)$/i.test(t) || /^(?:rgb|hsl)a?\(.*var\(/i.test(t)) return true;
         COLOR.lastIndex = 0;
         return COLOR.test(t) && t.replace(COLOR, "") === "";
       });
@@ -525,7 +546,8 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
       return selector.slice(0, last) + compound.slice(0, cut) + BOOST + compound.slice(cut);
     }
 
-    function convertRules(rules, out) {
+    // inline: the rules stand for style attributes and have to win over them.
+    function convertRules(rules, out, inline) {
       for (const rule of rules) {
         if (rule.type === CSSRule.STYLE_RULE) {
           const st = rule.style;
@@ -533,10 +555,15 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
           const selectors = splitTop(rule.selectorText).filter(s => !PAPER.test(s));
           if (!selectors.length) continue;
           const shorthands = {};
-          const buttons = isButtonRule(rule.selectorText);
-          const cover = isCoverRule(rule.selectorText);
+          const buttons = inline ? rule.button : isButtonRule(rule.selectorText);
+          const cover = !inline && isCoverRule(rule.selectorText);
+          // The white knob of a switch stays white, or it could not be seen.
+          const knob = st.borderRadius === "50%" && selectors.every(s => /:(?:before|after)$/.test(s));
           for (let i = 0; i < st.length; i++) {
             const prop = st[i];
+            if (knob && prop === "background-color") continue;
+            if (prop === "scrollbar-color" && COLOR.test(st.getPropertyValue(prop))) decls.push("scrollbar-color:#5c6369 #1e1e1e");
+            COLOR.lastIndex = 0;
             const custom = prop.startsWith("--");
             const role = custom ? customRole(prop) : ROLES[prop];
             if (!role) continue;
@@ -550,7 +577,7 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
             }
             if (!value) continue;
             COLOR.lastIndex = 0;
-            const priority = st.getPropertyPriority(name) ? " !important" : "";
+            const priority = inline || st.getPropertyPriority(name) ? " !important" : "";
             if (custom) {
               const color = borderVariable(prop, value);
               if (color) decls.push(prop + BORDER_COLOR_SUFFIX + ":" + darken(color, "border") + priority);
@@ -617,6 +644,45 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
       return out.join("\n").replace(/(?:background|background-image):[^;{}"']*url\((?:"[^"]*"|'[^']*'|[^"')]*)\)[^;{}"']*;?/gi, "");
     }
 
+    // The same for a page of another package, with the variables of that page.
+    function convertPage(sheets) {
+      const desktop = rootVars;
+      rootVars = readRootVars(sheets);
+      try { return convert(sheets); } finally { rootVars = desktop; }
+    }
+
+    // A bright marker (yellow, light green) keeps its color, with dark text on it.
+    function isMarker(style) {
+      const c = (style.backgroundColor || "").match(/^rgb\((\d+), (\d+), (\d+)\)$/);
+      if (!c) return false;
+      const rgb = c.slice(1).map(Number);
+      return Math.max(...rgb) - Math.min(...rgb) >= 80 && 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2] > 160;
+    }
+
+    // Dark rules for colors in style attributes, chosen by the text of the
+    // attribute: the elements themselves stay as they are.
+    const inlined = new Map();  // selector -> dark rule, "" without a color
+    function convertInline(elements) {
+      const out = new Set();
+      for (const el of elements) {
+        const text = el.getAttribute("style");
+        COLOR.lastIndex = 0;
+        if (!text || text.length > 2000 || !COLOR.test(text)) continue;
+        const button = el.nodeName === "BUTTON";
+        const selector = (button ? "button" : "") + '[style="' + text.replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a ") + '"]';
+        if (!inlined.has(selector)) {
+          const rules = [];
+          if (!button && isMarker(el.style)) {
+            rules.push(boost(selector) + "," + boost(selector) + " *" + BOOST + "{color:#222222 !important}");
+          } else convertRules([{ type: CSSRule.STYLE_RULE, selectorText: selector, style: el.style, button: button }], rules, true);
+          if (inlined.size > 2000) inlined.clear();
+          inlined.set(selector, rules.join(""));
+        }
+        out.add(inlined.get(selector));
+      }
+      return [...out].join("\n");  // DSM 6 brings its own Array.from, which knows no sets
+    }
+
     return {
       // Stylesheets to convert here until the NAS has them in its build.
       setUnknown(fn) {
@@ -637,6 +703,14 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
             }
           }
         }).observe(document.head, { childList: true, subtree: true, characterData: true });
+        // Some packages bring their <style> along inside their window.
+        const all = document.getElementsByTagName("style");  // kept up to date by the browser
+        let count = all.length;
+        new MutationObserver(() => {
+          if (all.length === count) return;
+          count = all.length;
+          schedule();
+        }).observe(document.body, { childList: true, subtree: true });
         rebuild();
       },
       refresh() {
@@ -648,46 +722,174 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
         media = text;
         if (own) rebuild();
       },
-      // Also for the stylesheets of another page of this DSM.
-      convert: convert
+      // For pages in frames.
+      convertPage: convertPage,
+      convertInline: convertInline
     };
   })();
 
   // --------------------------------------------------------------------------
-  // Help articles: DSM Help shows them in a frame, a page of its own with its
-  // own stylesheet. Without internet access it comes from this NAS (articles of
-  // packages from the folder of the package) and can be converted in place; the
-  // online page is another origin, see extra.css.
+  // Pages in frames: DSM Help shows its articles this way, and many packages
+  // that are not from Synology their whole window. Such a page has stylesheets
+  // of its own; if it comes from this NAS, it can be converted in place. The
+  // online articles of DSM Help are another origin, see extra.css.
   // --------------------------------------------------------------------------
 
-  SYNO.SDS.DarkMode.HelpPages = SYNO.SDS.DarkMode.HelpPages || (function () {
-    const ID = "dsm-dark-help";
+  SYNO.SDS.DarkMode.FramePages = SYNO.SDS.DarkMode.FramePages || (function () {
+    const ID = "dsm-dark-page";
     // The page has no color of its own for plain text.
-    const BASIS = "html{color-scheme:dark;background:#1e1e1e;color:#c4cad0}";
+    const BASIS = "html{background:#1e1e1e;color:#c4cad0}html:not(#dsmdark){color-scheme:dark}";
     let dark = false;
     let started = false;
 
     // The class is missing on DSM 6.
-    const FRAME = 'iframe.help-iframe, iframe[src*="webman/help/"], iframe[src*="webman/3rdparty/"][src*="/help/"]';
-    const frames = () => Array.from(document.querySelectorAll(FRAME));
+    const HELP = 'iframe.help-iframe, iframe[src*="webman/help/"], iframe[src*="webman/3rdparty/"][src*="/help/"]';
+    // The text of a note in Note Station. Only what is shown changes: the note
+    // itself is saved without the added rules.
+    const NOTE = '[class*="syno-ns-"] iframe';
+    const PACKAGE = /\/webman\/3rdparty\/([^/]+)\/./;
+    // Viewers and editors of Synology: what they show is a document.
+    const DOCUMENTS = /^(?:Synology|FileBrowser$|PDFViewer|UniversalViewer|TextEditor|Spreadsheet|Office|NoteStation|MailPlus|VideoPlayer|AudioPlayer|PhotoViewer)/i;
+    const pages = new WeakMap();      // document -> update function
+    const originals = new WeakMap();  // sandboxed frame -> its page as the package wrote it
+
+    const styles = () => SYNO.SDS.DarkMode.RuntimeStyles;
+    const frames = () => Array.from(document.getElementsByTagName("iframe"));
 
     function page(frame) {
       try { return frame.contentDocument; } catch (e) { return null; }  // other origin
     }
 
+    function wanted(frame, doc) {
+      if (frame.matches(HELP) || frame.matches(NOTE)) return true;
+      if (SYNO.SDS.DarkMode.STANDALONE || doc.contentType !== "text/html") return false;
+      const m = PACKAGE.exec(doc.location.pathname);
+      return !!m && !DOCUMENTS.test(m[1]);
+    }
+
+    // A page that has dark colors itself is left alone. DSM's page is dark, so
+    // "prefers-color-scheme" says so in the frame as well in most browsers.
+    const DARK_QUERY = /prefers-color-scheme:\s*dark/i;
+    function asksForDark(sheets) {
+      return sheets.some(sheet => {
+        try {
+          return (sheet.media && DARK_QUERY.test(sheet.media.mediaText)) ||
+            Array.from(sheet.cssRules).some(r => r.media && DARK_QUERY.test(r.media.mediaText));
+        } catch (e) { return false; }
+      });
+    }
+    function prefersDark(doc) {
+      const view = doc.defaultView;
+      return !!view && view.matchMedia("(prefers-color-scheme: dark)").matches;
+    }
+    function isDarkPage(doc) {
+      for (const el of [doc.body, doc.documentElement]) {
+        const look = el && doc.defaultView && doc.defaultView.getComputedStyle(el);
+        const c = look && (look.backgroundColor || "").match(/[\d.]+/g);
+        if (c && c.length >= 3 && !(c[3] < 0.5)) return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] < 80;
+      }
+      return false;
+    }
+
     function convert(frame) {
       const doc = page(frame);
-      if (!doc || !doc.head) return;
-      let style = doc.getElementById(ID);
+      if (!doc) {
+        convertSandboxed(frame);
+        return;
+      }
+      if (!doc.head || !doc.body || !wanted(frame, doc)) return;
+      const style = doc.getElementById(ID);
       if (!dark) {
         if (style) style.remove();
         return;
       }
-      if (style) return;
-      style = doc.createElement("style");
+      if (!style && !pages.has(doc) && ((prefersDark(doc) && asksForDark(Array.from(doc.styleSheets))) || isDarkPage(doc))) return;
+      if (!pages.has(doc)) pages.set(doc, follow(doc));
+      pages.get(doc)();
+    }
+
+    // Keeps up with what scripts of the page add later.
+    function follow(doc) {
+      const style = doc.createElement("style");
       style.id = ID;
-      style.textContent = BASIS + SYNO.SDS.DarkMode.RuntimeStyles.convert(Array.from(doc.styleSheets));
-      doc.head.appendChild(style);
+      style.media = "screen";  // paper stays white
+      const links = new WeakSet();
+      let known = null, rules = "", timer = null;
+      function update() {
+        timer = null;
+        if (!dark) return;
+        if (!doc.head) return;
+        for (const link of doc.querySelectorAll("link[rel=stylesheet]")) {
+          if (links.has(link)) continue;
+          links.add(link);
+          link.addEventListener("load", later);
+        }
+        const sheets = Array.from(doc.styleSheets).filter(s => s.ownerNode !== style);
+        const state = sheets.map(s => {
+          let n = 0;
+          try { n = s.cssRules.length; } catch (e) { /* other origin */ }
+          return s.href || s.ownerNode && s.ownerNode.textContent.length + ":" + n;
+        }).join("|");
+        if (state !== known) {
+          known = state;
+          rules = styles().convertPage(sheets);
+        }
+        const css = [BASIS, rules, styles().convertInline(doc.querySelectorAll("[style]"))].join("\n");
+        if (style.textContent !== css) style.textContent = css;
+        if (style.parentNode !== doc.head) doc.head.appendChild(style);
+      }
+      const later = () => { if (!timer) timer = setTimeout(update, 60); };
+      new MutationObserver(records => {
+        if (records.some(r => r.target !== style)) later();
+      }).observe(doc, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
+      return update;
+    }
+
+    // A sandboxed frame cannot be reached, but one without scripts can be given
+    // its page again, with the dark rules in it.
+    function convertSandboxed(frame) {
+      if (SYNO.SDS.DarkMode.STANDALONE || !frame.srcdoc || !frame.hasAttribute("sandbox") ||
+          /allow-(?:scripts|same-origin)/i.test(frame.getAttribute("sandbox"))) return;
+      const mine = frame.srcdoc.indexOf(' id="' + ID + '"') >= 0;
+      if (!dark) {
+        if (mine && originals.has(frame)) frame.srcdoc = originals.get(frame);
+        return;
+      }
+      if (mine) return;
+      try {
+        const doc = new DOMParser().parseFromString(frame.srcdoc, "text/html");
+        const sheets = Array.from(doc.querySelectorAll("style")).map(el => {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync(el.textContent);
+          return sheet;
+        });
+        if (asksForDark(sheets)) return;
+        const style = doc.createElement("style");
+        style.id = ID;
+        style.media = "screen";
+        style.textContent = [BASIS, styles().convertPage(sheets), styles().convertInline(doc.querySelectorAll("[style]"))].join("\n");
+        doc.head.appendChild(style);
+        originals.set(frame, frame.srcdoc);
+        frame.srcdoc = "<!DOCTYPE html>" + doc.documentElement.outerHTML;
+      } catch (e) { /* browser without such stylesheets: stays light */ }
+    }
+
+    // A new frame is white until its page is complete: convert the page as soon
+    // as there is something to see.
+    const seen = new WeakSet();
+    function hurry(frame) {
+      if (seen.has(frame)) return;
+      seen.add(frame);
+      const until = Date.now() + 15000;
+      const look = () => {
+        const doc = page(frame);
+        if (!dark || !frame.isConnected || Date.now() > until) return;
+        if (doc && doc.URL !== "about:blank") {
+          if (doc.readyState !== "loading") { convert(frame); return; }
+        }
+        setTimeout(look, 40);
+      };
+      look();
     }
 
     // Following a link would show the next page in white until it has loaded:
@@ -696,6 +898,7 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
       const show = () => { frame.style.visibility = ""; };
       show();
       try {
+        if (!wanted(frame, page(frame))) return;
         frame.contentWindow.addEventListener("pagehide", () => {
           if (!dark) return;
           frame.style.visibility = "hidden";
@@ -707,16 +910,22 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
     return {
       setDark(value) {
         dark = value;
-        if (!SYNO.SDS.DarkMode.RuntimeStyles.convert) return;  // open page of an older version
+        if (!styles().convertPage) return;  // open page of an older version
         if (!started) {
           started = true;
           // "load" of a frame does not bubble, but it can be captured.
           document.addEventListener("load", e => {
-            const frame = e.target;
-            if (frame.tagName !== "IFRAME" || !frame.matches(FRAME)) return;
-            convert(frame);
-            watch(frame);
+            if (e.target.tagName !== "IFRAME") return;
+            convert(e.target);
+            watch(e.target);
           }, true);
+          const all = document.getElementsByTagName("iframe");  // kept up to date by the browser
+          let last = null;
+          new MutationObserver(() => {
+            if (!dark || !all.length || (all.length === last)) { last = all.length; return; }
+            last = all.length;
+            frames().forEach(hurry);
+          }).observe(document.body, { childList: true, subtree: true });
         }
         frames().forEach(convert);
       }
@@ -1117,7 +1326,7 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
       const dark = isDark() && ready();
       document.documentElement.setAttribute("data-dsm-theme", dark ? "dark" : "light");
       DM.Charts.setDark(dark);
-      DM.HelpPages.setDark(dark);
+      DM.FramePages.setDark(dark);
       listeners.forEach(fn => { try { fn(dark, mode); } catch (e) { /* ignore */ } });
     }
 
@@ -1561,7 +1770,8 @@ if (!SYNO.SDS.DarkMode.start || (SYNO.SDS.DarkMode.tray && SYNO.SDS.DarkMode.tra
   SYNO.SDS.DarkMode.AppPages = SYNO.SDS.DarkMode.AppPages || (function () {
     // Same list as in webapps/web/standalone.js, see there.
     const APPS = ["SYNO.SDS.Drive.Application", "SYNO.SDS.SheetStation.Application", "SYNO.Cal.Application", "SYNO.Contacts.AppInstance",
-      "SYNO.SDS.Office.Doc.Application", "SYNO.SDS.Office.Sheet.Application", "SYNO.SDS.Office.Presentation.Application"];
+      "SYNO.SDS.Office.Doc.Application", "SYNO.SDS.Office.Sheet.Application", "SYNO.SDS.Office.Presentation.Application",
+      "SYNO.SDS.NoteStation.Application"];
     const FAST = 100, SLOW = 1000;  // ms between two looks at a page that is not ready
     const PATIENCE = 60000;         // ms until a page counts as slow, or as none of a single app
 

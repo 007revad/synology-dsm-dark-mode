@@ -27,6 +27,13 @@ stylesheet, build when the start page is not reachable (reverse proxy).
 
 The newest version comes first.
 
+### Add-on for web apps 0.9.2
+
+*DSM 7.4.1; with Dark Mode for DSM 1.0.16-6*
+
+Note Station 2.6.11 opened with `/?launchApp=…`: the theme and the user's choice of light
+or dark are there. Its short name `/note` was not tried. The rules for DSM 6 are unchanged.
+
 ### Add-on for web apps 0.9.1
 
 *DSM 6.2.4 and 7.4.1; with Dark Mode for DSM 1.0.16*
@@ -54,6 +61,24 @@ nothing. Pages behind a shared link of Drive load none of the added lines, for g
 and for signed-in users. Users who are not administrators were imitated by letting
 the NAS refuse new stylesheets: Drive, Calendar and Contacts are dark all the same.
 DSM 7.1.1 refuses the package and keeps everything as it is.
+
+### 1.0.16-6
+
+*DSM 6.2.4, 7.1.1 and 7.4.1; Firefox, on 7.4.1 also Chromium*
+
+Packages with a page of their own on DSM 7.4.1: Syno Toolbox 2.0.47 (all tabs except the
+chart of "CPU Usage"), Drive Info 2.5.79, Ookla Speedtest 1.1.40, Libre Speedtest and
+synOCR 2.2.0: no light areas and no text with a contrast below 3:1; Snapshots of Syno
+Toolbox was looked at only. Switching to light and back brings the original page back. On
+DSM 7.1.1 Syno Toolbox, on DSM 6.2.4 (which refuses these packages without a trusted
+signature) its help page and a page made for this test. Load: under 2 ms of script time in
+8 seconds at rest, 35 ms with a page that changes 60 times a second.
+
+Note Station: list, toolbar and a note with colored, marked and quoted text and a table; the
+text that is saved contains none of the added rules. Hyper Backup: icon of an rsync task,
+hovered and selected, imitated in the list of tasks.
+
+`tests/run.sh` passes with Python 3 and with Python 2.7 on DSM 6.
 
 ### 1.0.16
 

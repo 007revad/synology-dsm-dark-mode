@@ -742,36 +742,98 @@ if command -v node >/dev/null; then
   cat >help.js <<'JS'
 const src = require("fs").readFileSync(process.argv[2], "utf8");
 const part = name => { const from = src.indexOf("SYNO.SDS.DarkMode." + name + " = "); return src.slice(from, src.indexOf("// ------", from)); };
-const SYNO = { SDS: { DarkMode: { RuntimeStyles: { convert: sheets => sheets.map(s => "[" + s + "]").join("") } } } };
+const SYNO = { SDS: { DarkMode: { RuntimeStyles: { convertPage: sheets => sheets.map(s => "[" + s.href + "]").join(""), convertInline: els => els.map(e => "<" + e + ">").join("") } } } };
 const log = [];
-function page() {
+let observers = [];
+class MutationObserver { constructor(fn) { this.fn = fn; } observe(target) { observers.push([target, this.fn]); } }
+function page(path, background, media, light) {
   const nodes = {};
-  return { styleSheets: ["help.css"], nodes, getElementById: id => nodes[id] || null,
-    createElement: () => ({ remove() { delete nodes[this.id]; } }), head: { appendChild: s => { nodes[s.id] = s; } } };
+  const body = { background: background || "rgba(0, 0, 0, 0)" };
+  const doc = { styleSheets: [{ href: "page.css", cssRules: media ? [{ media: { mediaText: media } }] : [] }], nodes, inline: [], body, documentElement: { background: "rgba(0, 0, 0, 0)" },
+    contentType: "text/html", URL: path, location: { pathname: path }, readyState: "complete",
+    defaultView: { getComputedStyle: el => ({ backgroundColor: el.background }), matchMedia: () => ({ matches: !light }) },
+    querySelectorAll: q => q === "[style]" ? doc.inline : [], getElementById: id => nodes[id] || null,
+    createElement: () => ({ remove() { delete nodes[this.id]; this.parentNode = null; } }),
+    head: { appendChild: s => { nodes[s.id] = s; s.parentNode = doc.head; } } };
+  return doc;
 }
-const frame = doc => ({ tagName: "IFRAME", style: {}, matches: () => true, contentDocument: doc,
+const frame = (doc, kind) => ({ tagName: "IFRAME", isConnected: true, style: {}, doc, hasAttribute: () => false,
+  matches: q => (kind === "help" && /help-iframe/.test(q)) || (kind === "note" && /syno-ns/.test(q)), get contentDocument() { return this.doc; },
   contentWindow: { addEventListener: (name, fn) => { frame.leave = fn; } } });
-const remote = { tagName: "IFRAME", style: {}, matches: () => true, get contentDocument() { throw new Error("cross origin"); },
+const remote = { tagName: "IFRAME", style: {}, matches: () => true, hasAttribute: () => false, get contentDocument() { throw new Error("cross origin"); },
   get contentWindow() { throw new Error("cross origin"); } };
 let load;
-const first = page(), one = frame(first);
-const document = { querySelectorAll: () => [one, remote], addEventListener: (name, fn, capture) => { load = fn; log.push(name + " " + capture); } };
-new Function("SYNO", "document", "setTimeout", part("HelpPages"))(SYNO, document, fn => { log.push("timer"); });
-const Help = SYNO.SDS.DarkMode.HelpPages;
-const look = doc => doc.nodes["dsm-dark-help"] ? doc.nodes["dsm-dark-help"].textContent.replace(/^html\{[^}]*\}/, "basis") : "light";
-log.push(look(first));
-Help.setDark(true); log.push(look(first));
-load({ target: one }); frame.leave(); log.push("leaving: " + one.style.visibility);
-one.contentDocument = page(); load({ target: one }); log.push(look(one.contentDocument) + ", shown: " + (one.style.visibility === ""));
-load({ target: remote }); log.push("remote page ignored");
-Help.setDark(false); log.push(look(one.contentDocument));
-frame.leave(); log.push("leaving: " + (one.style.visibility || "shown"));
-console.log(log.join(" | "));
+const P = "/webman/3rdparty/";
+const all = {
+  help: frame(page(P + "App/help/enu/a.html"), "help"), app: frame(page(P + "Tool/api.cgi")), note: frame(page("/"), "note"),
+  "own dark rules": frame(page(P + "Own/index.html", null, "(prefers-color-scheme: dark)")), "dark already": frame(page(P + "Night/index.html", "rgb(32, 32, 32)")),
+  "own dark rules, not used": frame(page(P + "Own/index.html", null, "(prefers-color-scheme: dark)", true)), "document of Synology": frame(page(P + "PDFViewer/index.html")), "elsewhere": frame(page("/other.html")), remote };
+const document = { body: {}, getElementsByTagName: () => Object.values(all), addEventListener: (name, fn, capture) => { load = fn; log.push(name + " " + capture); } };
+let timers = [];
+new Function("SYNO", "document", "setTimeout", "MutationObserver", part("FramePages"))(SYNO, document, fn => { timers.push(fn); }, MutationObserver);
+const Frames = SYNO.SDS.DarkMode.FramePages;
+const look = f => { const s = f.doc.nodes["dsm-dark-page"]; return s ? s.media + " " + s.textContent.replace(/^html\{[^}]*\}html[^{]*\{[^}]*\}/, "basis").replace(/\n/g, "") : "as is"; };
+Frames.setDark(true);
+for (const k in all) if (k !== "remote") log.push(k + ": " + look(all[k]));
+const app = all.app;
+app.doc.inline.push("color");
+observers.find(o => o[0] === app.doc)[1]([{ target: {} }]); timers.splice(0).forEach(fn => fn()); log.push("later: " + look(app));
+observers.find(o => o[0] === app.doc)[1]([{ target: app.doc.nodes["dsm-dark-page"] }]); log.push("own change: " + timers.length);
+load({ target: app }); frame.leave(); log.push("leaving: " + app.style.visibility);
+app.doc = page(P + "Tool/next.cgi"); load({ target: app }); log.push(look(app) + ", shown: " + (app.style.visibility === ""));
+Frames.setDark(false); log.push("light: " + look(app)); frame.leave(); log.push("leaving: " + (app.style.visibility || "shown"));
+Frames.setDark(true); log.push("again: " + look(app));
+console.log(log.join("\n"));
 // Addresses of pictures are relative to the stylesheet of the page.
 const strip = eval(src.match(/\.replace\((\/\(\?:background\|background-image\).*?\/gi), ""\)/)[1]);
 console.log('a{color:red;background-image:url("x;y.png");top:0}b{background:url(z.png) no-repeat}c{background-color:#111}'.replace(strip, ""));
 JS
-  t "help articles" "$(node help.js "$ROOT/src/ui/DarkMode.core.js" | tr '\n' ';')" "light | load true | basis[help.css] | timer | leaving: hidden | basis[help.css], shown: true | remote page ignored | light | leaving: shown;a{color:red;top:0}b{}c{background-color:#111};"
+  t "pages in frames" "$(node help.js "$ROOT/src/ui/DarkMode.core.js")" "load true
+help: screen basis[page.css]
+app: screen basis[page.css]
+note: screen basis[page.css]
+own dark rules: as is
+dark already: as is
+own dark rules, not used: screen basis[page.css]
+document of Synology: as is
+elsewhere: as is
+later: screen basis[page.css]<color>
+own change: 0
+leaving: hidden
+screen basis[page.css], shown: true
+light: as is
+leaving: shown
+again: screen basis[page.css]
+a{color:red;top:0}b{}c{background-color:#111}"
+fi
+
+if command -v node >/dev/null; then
+  cat >inline.js <<'JS'
+const src = require("fs").readFileSync(process.argv[2], "utf8");
+const part = name => { const from = src.search(new RegExp("SYNO\\.SDS\\.DarkMode\\." + name + " = ")); return src.slice(from, src.indexOf("// ------", from)); };
+const SYNO = { SDS: { DarkMode: { BASE: "webman/3rdparty/DarkMode/" } } };
+new Function("SYNO", part("Palette"))(SYNO);
+const CSSRule = { STYLE_RULE: 1, MEDIA_RULE: 4, SUPPORTS_RULE: 12 };
+const style = (decls, more) => Object.assign(Object.keys(decls), { getPropertyValue: n => decls[n] || "", getPropertyPriority: () => "" }, more);
+const probe = { style: { set color(v) { const h = v.match(/^#(..)(..)(..)$/); this.v = h ? "rgb(" + h.slice(1).map(x => parseInt(x, 16)).join(", ") + ")" : v; }, get color() { return this.v; } } };
+const document = { styleSheets: [], createElement: () => probe };
+new Function("SYNO", "document", "CSSRule", part("RuntimeStyles"))(SYNO, document, CSSRule);
+const R = SYNO.SDS.DarkMode.RuntimeStyles;
+const el = (name, text, decls, more) => ({ nodeName: name, getAttribute: () => text, style: style(decls, more) });
+console.log(R.convertInline([el("P", "width:3px", {}), el("P", 'font-family:"X"; color:#222', { color: "#222222" }), el("P", 'font-family:"X"; color:#222', { color: "#222222" }),
+  el("SPAN", "background-color:#ffff00", { "background-color": "rgb(255, 255, 0)" }, { backgroundColor: "rgb(255, 255, 0)" })]));
+const rule = (selectorText, decls, more) => ({ type: 1, selectorText, style: style(decls, more) });
+console.log(R.convertPage([{ cssRules: [rule(":root, [data-theme=light]", { "--light-rgb": "248, 249, 250", "--page": "#ffffff" }),
+  rule(".a", { "background-color": "var(--page)" }), rule(".b", { "background-color": "rgba(var(--light-rgb), var(--o))" }),
+  rule(".c", { "scrollbar-color": "#888 #f1f1f1" }), rule(".s::before", { "background-color": "#ffffff" }, { borderRadius: "50%" }), rule(".t::before", { "background-color": "#ffffff" }, { borderRadius: "4px" })] }]));
+JS
+  t "colors in style attributes, variables of a page" "$(node inline.js "$ROOT/src/ui/DarkMode.core.js")" '[style="font-family:\"X\"; color:#222"]:not(#dsmdark){color:#dedede !important}
+[style="background-color:#ffff00"]:not(#dsmdark),[style="background-color:#ffff00"]:not(#dsmdark) *:not(#dsmdark){color:#222222 !important}
+:root:not(#dsmdark),[data-theme=light]:not(#dsmdark){--page:#ffffff}
+.a:not(#dsmdark){background-color:#1e1e1e}
+.b:not(#dsmdark){background-color:rgba(32,32,33,var(--o))}
+.c:not(#dsmdark){scrollbar-color:#5c6369 #1e1e1e}
+.t:not(#dsmdark)::before{background-color:#1e1e1e}'
 fi
 
 # Articles on the NAS have a relative address, those of packages in the folder of
@@ -830,7 +892,7 @@ t "same exceptions in the browser" "$(for n in COVER PAPER; do a="$(sed -n "s/^$
 
 # --- apps with a page of their own -------------------------------------------
 for kind in dsm www; do sh "$ROOT/webapps/rules.sh" some-package $kind > "$W/$kind.conf"; done
-t "web server rules" "$(grep '^location' "$W/dsm.conf" | tr -d '{' | tr -s ' ' | tr '\n' ';')" "location = /webman/login/dist/dsm.login-standalone.bundle.js ;location = /drive/webman/login/dist/dsm.login-standalone.bundle.js ;location = /calendar/webman/login/dist/dsm.login-standalone.bundle.js ;location = /photo/webman/login/dist/dsm.login-standalone.bundle.js ;location = /.dsm-dark-mode/dsm.login-standalone.bundle.js ;location = /contacts/webman/login/dist/dsm.login.bundle.js ;location = /chat/webman/login/dist/dsm.login.bundle.js ;location = /.dsm-dark-mode/dsm.login.bundle.js ;location = /webman/3rdparty/Contacts/pkg_entry.min.js ;location = /.dsm-dark-mode/pkg_entry.min.js ;location = /oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js ;location = /drive/oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js ;location = /.dsm-dark-mode/init_preload.js ;"
+t "web server rules" "$(grep '^location' "$W/dsm.conf" | tr -d '{' | tr -s ' ' | tr '\n' ';')" "location = /webman/login/dist/dsm.login-standalone.bundle.js ;location = /drive/webman/login/dist/dsm.login-standalone.bundle.js ;location = /calendar/webman/login/dist/dsm.login-standalone.bundle.js ;location = /photo/webman/login/dist/dsm.login-standalone.bundle.js ;location = /.dsm-dark-mode/dsm.login-standalone.bundle.js ;location = /contacts/webman/login/dist/dsm.login.bundle.js ;location = /chat/webman/login/dist/dsm.login.bundle.js ;location = /.dsm-dark-mode/dsm.login.bundle.js ;location = /webman/3rdparty/Contacts/pkg_entry.min.js ;location = /.dsm-dark-mode/pkg_entry.min.js ;location = /webman/3rdparty/NoteStation/notestation.js ;location = /note/webman/3rdparty/NoteStation/notestation.js ;location = /.dsm-dark-mode/notestation.js ;location = /oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js ;location = /drive/oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js ;location = /.dsm-dark-mode/init_preload.js ;"
 sh "$ROOT/webapps/rules.sh" some-package dsm6 > "$W/dsm6.conf"
 t "web server rules of DSM 6" "$(grep '^location' "$W/dsm6.conf" | tr -d '{' | tr -s ' ' | sed 's/location = //; s/ $//' | tr '\n' ';')" "/webman/3rdparty/SynologyDrive-Drive/synodrive_common.js;/drive/webman/3rdparty/SynologyDrive-Drive/synodrive_common.js;/.dsm-dark-mode/synodrive_common.js;/webman/3rdparty/Calendar/synocalendar-common_utils.js;/calendar/webman/3rdparty/Calendar/synocalendar-common_utils.js;/.dsm-dark-mode/synocalendar-common_utils.js;/webman/3rdparty/Contacts/pkg_entry.min.js;/contacts/webman/3rdparty/Contacts/pkg_entry.min.js;/.dsm-dark-mode/pkg_entry.min.js;/oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js;/drive/oo/r/webman/3rdparty/Spreadsheet/dist/init_preload.js;/.dsm-dark-mode/init_preload.js;"
 t "template of DSM 6 without placeholders" "$(grep -c '{{' "$W/dsm6.conf")" "0"
