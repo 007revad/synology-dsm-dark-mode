@@ -59,6 +59,10 @@ auf kleinen Modellen dauert das einige Minuten; eine Benachrichtigung zeigt den
 Fortschritt, danach wird DSM von selbst dunkel. Die Einstellungen stecken hinter
 dem halb gefüllten Kreis in der Taskleiste.
 
+**Auch nach einem Update DSM einmal neu laden (F5).** Eine Seite, die beim Update offen
+war, behält das alte Skript: Fenster anderer Pakete können zum Beispiel bis dahin hell
+bleiben.
+
 <details>
 <summary><b>DSM 6.2.4: dem Herausgeber einmal vertrauen</b></summary>
 

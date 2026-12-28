@@ -56,6 +56,10 @@ which takes a few minutes on small models; a notification shows the progress, an
 DSM then turns dark by itself. The settings are behind the half filled circle in
 the taskbar.
 
+**After an update, reload DSM once as well (F5).** A page that was open during the
+update keeps the old script: windows of other packages, for example, can stay light
+until then.
+
 <details>
 <summary><b>DSM 6.2.4: trust the publisher once</b></summary>
 
